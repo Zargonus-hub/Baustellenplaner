@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baustellenplaner</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #fff; --ink: #1f2328; --muted: #6b6f76; --line: #e2e0da;
+    --accent: #c8611b; --accent-soft: #fbeee4; --ok: #2f7d4f; --ok-soft: #e6f3ea; --danger: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; }
+  header { background: var(--ink); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; flex: 1; cursor: pointer; }
+  header button { background: transparent; color: #fff; border: 1px solid #ffffff55; }
+  header button:hover { background: #ffffff1a; }
+  main { max-width: 1050px; margin: 0 auto; padding: 20px; }
+  button { font: inherit; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+  button:hover { background: #f0efe9; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { filter: brightness(0.95); background: var(--accent); }
+  button.icon { padding: 4px 8px; color: var(--muted); border-color: transparent; background: transparent; }
+  button.icon:hover { color: var(--danger); background: #fbeaea; }
+  input, textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; width: 100%; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .value { font-size: 24px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .stat.main { border-color: var(--accent); background: var(--accent-soft); }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar h2 { margin: 0; flex: 1; font-size: 18px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: #faf9f6; font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: #faf6f1; }
+  tfoot td { font-weight: 650; background: #faf9f6; border-bottom: 0; }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; }
+  .step-head { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .step-head .name { flex: 1; min-width: 200px; font-weight: 600; }
+  .step-head .hours { width: 90px; text-align: right; }
+  .step-head label { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .step-head .done-box { width: auto; }
+  .step.done .step-head .name { text-decoration: line-through; color: var(--muted); }
+  .step table { border: 0; border-radius: 0; }
+  .step td input { padding: 5px 7px; }
+  .step td.num input { text-align: right; }
+  .step .w-qty { width: 80px; } .step .w-unit { width: 80px; } .step .w-price { width: 110px; }
+  .step .w-bought { width: 90px; text-align: center; }
+  .step .w-sum { width: 110px; }
+  .step .w-del { width: 40px; }
+  tr.bought td { color: var(--muted); }
+  tr.bought td.sum { text-decoration: line-through; }
+  tr.bought input:not([type=checkbox]) { color: var(--muted); }
+  .step-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; gap: 10px; flex-wrap: wrap; }
+  .step-foot .totals { color: var(--muted); font-size: 14px; }
+  .step-foot .totals b { color: var(--ink); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #eeece6; color: var(--muted); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .project-title { font-size: 22px; font-weight: 650; border: 1px solid transparent; background: transparent; padding: 4px 6px; margin-left: -6px; }
+  .project-title:hover { border-color: var(--line); background: #fff; }
+  .notes { margin-bottom: 18px; }
+  .notes textarea { min-height: 50px; resize: vertical; }
+  .back { margin-bottom: 14px; }
+  .muted { color: var(--muted); }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 24px; line-height: 1.5; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ok); cursor: pointer; }
+  @media (max-width: 700px) {
+    .step .w-unit, .step td.unit { display: none; }
+    main { padding: 12px; }
+  }
+  @media print {
+    header button, .toolbar button, button { display: none !important; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 onclick="goOverview()">🏠 Baustellenplaner</h1>
+  <button onclick="exportData()" title="Alle Daten als JSON-Datei sichern">Export</button>
+  <button onclick="document.getElementById('importFile').click()" title="Gesicherte JSON-Datei laden">Import</button>
+  <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
+</header>
+<main id="app"></main>
+
+<script>
+const STORAGE_KEY = 'baustellenplaner-v1';
+let state = load();
+let currentProjectId = null;
+
+// ---------- Daten ----------
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { console.error(e); }
+  return { hourlyRate: 0, projects: [] };
+}
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function num(v) { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; }
+const eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+const dec = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+function fmtH(h) { return dec.format(h) + ' h'; }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- Berechnungen ----------
+function matTotal(m) { return num(m.qty) * num(m.price); }
+function stepCalc(s) {
+  let open = 0, bought = 0;
+  for (const m of s.materials) { if (m.bought) bought += matTotal(m); else open += matTotal(m); }
+  return { open, bought, hours: num(s.hours) };
+}
+function projectCalc(p) {
+  let open = 0, bought = 0, hours = 0, doneSteps = 0;
+  for (const s of p.steps) {
+    const c = stepCalc(s); open += c.open; bought += c.bought; hours += c.hours;
+    if (s.done) doneSteps++;
+  }
+  return { open, bought, hours, doneSteps, steps: p.steps.length };
+}
+function allCalc() {
+  let open = 0, bought = 0, hours = 0;
+  for (const p of state.projects) { const c = projectCalc(p); open += c.open; bought += c.bought; hours += c.hours; }
+  return { open, bought, hours };
+}
+function findProject(id) { return state.projects.find(p => p.id === id); }
+
+// ---------- Ansichten ----------
+function render() { currentProjectId ? renderProject() : renderOverview(); }
+
+function renderOverview() {
+  const t = allCalc();
+  const rows = state.projects.map(p => {
+    const c = projectCalc(p);
+    return `<tr class="clickable" onclick="openProject('${p.id}')">
+      <td><b>${esc(p.name) || '<span class="muted">(ohne Namen)</span>'}</b></td>
+      <td class="num">${c.doneSteps} / ${c.steps}</td>
+      <td class="num">${fmtH(c.hours)}</td>
+      <td class="num muted">${eur.format(c.bought)}</td>
+      <td class="num"><b>${eur.format(c.open)}</b></td>
+      <td class="num"><button class="icon" title="Projekt löschen" onclick="event.stopPropagation(); deleteProject('${p.id}')">✕</button></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('app').innerHTML = `
+    <div class="stats">
+      <div class="stat main"><div class="label">Offene Kosten (alle Projekte)</div><div class="value">${eur.format(t.open)}</div></div>
+      <div class="stat"><div class="label">Bereits eingekauft</div><div class="value">${eur.format(t.bought)}</div></div>
+      <div class="stat"><div class="label">Arbeitszeit gesamt</div><div class="value">${fmtH(t.hours)}</div></div>
+      <div class="stat"><div class="label">Projekte</div><div class="value">${state.projects.length}</div></div>
+    </div>
+    <div class="toolbar">
+      <h2>Projekte</h2>
+      <button class="primary" onclick="addProject()">+ Neues Projekt</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th>Projekt</th><th class="num">Schritte erledigt</th><th class="num">Arbeitszeit</th>
+        <th class="num">Eingekauft</th><th class="num">Offene Kosten</th><th class="num" style="width:40px"></th>
+      </tr></thead>
+      <tbody>${rows || `<tr><td colspan="6" class="empty">Noch keine Projekte. Leg mit „+ Neues Projekt“ los.</td></tr>`}</tbody>
+      ${state.projects.length ? `<tfoot><tr>
+        <td>Summe</td><td></td><td class="num">${fmtH(t.hours)}</td>
+        <td class="num">${eur.format(t.bought)}</td><td class="num">${eur.format(t.open)}</td><td></td>
+      </tr></tfoot>` : ''}
+    </table>
+    <p class="hint">
+      <b>Offene Kosten</b> enthalten nur Material, das noch nicht als „eingekauft“ markiert ist.
+      Die Daten werden automatisch in diesem Browser gespeichert. Mit <b>Export</b> sicherst du sie als Datei,
+      mit <b>Import</b> lädst du sie wieder (z.&nbsp;B. auf einem anderen Gerät).
+    </p>`;
+}
+
+function renderProject() {
+  const p = findProject(currentProjectId);
+  if (!p) { currentProjectId = null; return renderOverview(); }
+  const c = projectCalc(p);
+
+  const steps = p.steps.map((s, i) => {
+    const sc = stepCalc(s);
+    const mats = s.materials.map(m => `
+      <tr class="${m.bought ? 'bought' : ''}">
+        <td><input value="${esc(m.name)}" placeholder="Material" oninput="updMat('${s.id}','${m.id}','name',this.value)"></td>
+        <td class="num w-qty"><input value="${esc(m.qty)}" inputmode="decimal" oninput="updMat('${s.id}','${m.id}','qty',this.value)"></td>
+        <td class="w-unit unit"><input value="${esc(m.unit)}" placeholder="Stk." oninput="updMat('${s.id}','${m.id}','unit',this.value)"></td>
+        <td class="num w-price"><input value="${esc(m.price)}" inputmode="decimal" placeholder="0,00" oninput="updMat('${s.id}','${m.id}','price',this.value)"></td>
+        <td class="num w-sum sum" id="sum-${m.id}">${eur.format(matTotal(m))}</td>
+        <td class="w-bought"><input type="checkbox" ${m.bought ? 'checked' : ''} onchange="updMat('${s.id}','${m.id}','bought',this.checked, true)"></td>
+        <td class="w-del"><button class="icon" title="Material löschen" onclick="delMat('${s.id}','${m.id}')">✕</button></td>
+      </tr>`).join('');
+    return `
+    <div class="step ${s.done ? 'done' : ''}">
+      <div class="step-head">
+        <span class="muted">${i + 1}.</span>
+        <input class="name" value="${esc(s.name)}" placeholder="Arbeitsschritt" oninput="updStep('${s.id}','name',this.value)">
+        <label>Arbeitszeit <input class="hours" value="${esc(s.hours)}" inputmode="decimal" placeholder="0" oninput="updStep('${s.id}','hours',this.value)"> h</label>
+        <label><input type="checkbox" class="done-box" ${s.done ? 'checked' : ''} onchange="updStep('${s.id}','done',this.checked,true)"> erledigt</label>
+        <button class="icon" title="Nach oben" onclick="moveStep('${s.id}',-1)">▲</button>
+        <button class="icon" title="Nach unten" onclick="moveStep('${s.id}',1)">▼</button>
+        <button class="icon" title="Arbeitsschritt löschen" onclick="delStep('${s.id}')">✕</button>
+      </div>
+      ${s.materials.length ? `<table>
+        <thead><tr><th>Material</th><th class="num">Menge</th><th class="w-unit">Einheit</th><th class="num">Preis/Einheit</th><th class="num">Summe</th><th class="w-bought" style="text-align:center">Eingekauft</th><th></th></tr></thead>
+        <tbody>${mats}</tbody>
+      </table>` : ''}
+      <div class="step-foot">
+        <button onclick="addMat('${s.id}')">+ Material</button>
+        <span class="totals" id="steptotal-${s.id}">${stepTotalsHtml(sc)}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('app').innerHTML = `
+    <button class="back" onclick="goOverview()">← Übersicht</button>
+    <div class="toolbar">
+      <input class="project-title" value="${esc(p.name)}" placeholder="Projektname" oninput="updProject('name',this.value)">
+    </div>
+    <div class="stats" id="projectStats">${projectStatsHtml(c)}</div>
+    <div class="notes"><textarea placeholder="Notizen zum Projekt (optional)" oninput="updProject('notes',this.value)">${esc(p.notes)}</textarea></div>
+    <div class="toolbar">
+      <h2>Arbeitsschritte</h2>
+      <button class="primary" onclick="addStep()">+ Arbeitsschritt</button>
+    </div>
+    ${steps || `<div class="step"><div class="empty">Noch keine Arbeitsschritte.</div></div>`}`;
+}
+
+function stepTotalsHtml(sc) {
+  return `Offen: <b>${eur.format(sc.open)}</b> · Eingekauft: ${eur.format(sc.bought)} · Arbeitszeit: <b>${fmtH(sc.hours)}</b>`;
+}
+function projectStatsHtml(c) {
+  return `
+    <div class="stat main"><div class="label">Offene Kosten</div><div class="value">${eur.format(c.open)}</div></div>
+    <div class="stat"><div class="label">Bereits eingekauft</div><div class="value">${eur.format(c.bought)}</div></div>
+    <div class="stat"><div class="label">Arbeitszeit</div><div class="value">${fmtH(c.hours)}</div></div>
+    <div class="stat"><div class="label">Schritte erledigt</div><div class="value">${c.doneSteps} / ${c.steps}</div></div>`;
+}
+
+// Beim Tippen nur Summen aktualisieren, damit der Cursor im Feld bleibt
+function refreshTotals(step) {
+  const p = findProject(currentProjectId);
+  if (step) {
+    const el = document.getElementById('steptotal-' + step.id);
+    if (el) el.innerHTML = stepTotalsHtml(stepCalc(step));
+    for (const m of step.materials) {
+      const s = document.getElementById('sum-' + m.id);
+      if (s) s.textContent = eur.format(matTotal(m));
+    }
+  }
+  const ps = document.getElementById('projectStats');
+  if (ps) ps.innerHTML = projectStatsHtml(projectCalc(p));
+}
+
+// ---------- Aktionen ----------
+function goOverview() { currentProjectId = null; render(); window.scrollTo(0, 0); }
+function openProject(id) { currentProjectId = id; render(); window.scrollTo(0, 0); }
+
+function addProject() {
+  const name = prompt('Name des Projekts:', 'Neues Projekt');
+  if (name === null) return;
+  const p = { id: uid(), name: name.trim(), notes: '', steps: [] };
+  state.projects.push(p); save(); openProject(p.id);
+}
+function deleteProject(id) {
+  const p = findProject(id);
+  if (!confirm(`Projekt „${p.name}“ wirklich löschen?`)) return;
+  state.projects = state.projects.filter(x => x.id !== id); save(); render();
+}
+function updProject(field, val) { findProject(currentProjectId)[field] = val; save(); }
+
+function getStep(sid) { return findProject(currentProjectId).steps.find(s => s.id === sid); }
+function addStep() {
+  findProject(currentProjectId).steps.push({ id: uid(), name: '', hours: '', done: false, materials: [] });
+  save(); render();
+  const inputs = document.querySelectorAll('.step-head .name'); inputs[inputs.length - 1]?.focus();
+}
+function updStep(sid, field, val, rerender) {
+  getStep(sid)[field] = val; save();
+  rerender ? render() : refreshTotals(getStep(sid));
+}
+function delStep(sid) {
+  const p = findProject(currentProjectId); const s = getStep(sid);
+  if (!confirm(`Arbeitsschritt „${s.name || 'ohne Namen'}“ mit ${s.materials.length} Material-Position(en) löschen?`)) return;
+  p.steps = p.steps.filter(x => x.id !== sid); save(); render();
+}
+function moveStep(sid, dir) {
+  const steps = findProject(currentProjectId).steps; const i = steps.findIndex(s => s.id === sid); const j = i + dir;
+  if (j < 0 || j >= steps.length) return;
+  [steps[i], steps[j]] = [steps[j], steps[i]]; save(); render();
+}
+
+function addMat(sid) {
+  const m = { id: uid(), name: '', qty: '1', unit: '', price: '', bought: false };
+  getStep(sid).materials.push(m); save(); render();
+  document.querySelector(`#sum-${m.id}`)?.closest('tr')?.querySelector('input')?.focus();
+}
+function updMat(sid, mid, field, val, rerender) {
+  const s = getStep(sid); s.materials.find(m => m.id === mid)[field] = val; save();
+  rerender ? render() : refreshTotals(s);
+}
+function delMat(sid, mid) {
+  const s = getStep(sid); s.materials = s.materials.filter(m => m.id !== mid); save(); render();
+}
+
+// ---------- Export / Import ----------
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `baustellenplaner-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function importData(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!Array.isArray(data.projects)) throw new Error('Ungültiges Format');
+      if (!confirm('Aktuelle Daten durch die importierte Datei ersetzen?')) return;
+      state = data; save(); currentProjectId = null; render();
+    } catch (e) { alert('Datei konnte nicht gelesen werden: ' + e.message); }
+  };
+  reader.readAsText(file); ev.target.value = '';
+}
+
+render();
+</script>
+</body>
+</html>
