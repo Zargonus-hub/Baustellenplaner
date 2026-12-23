@@ -74,6 +74,8 @@
   .pill.high { background: #EF444433; color: #FCA5A5; }
   .empty { text-align: center; padding: 32px 20px; color: var(--color-text-secondary); display: grid; justify-items: center; gap: 14px; }
   .empty .i { width: 34px; height: 34px; }
+  .empty .btn { color: var(--color-text); }
+  .empty .btn .i { width: 22px; height: 22px; }
   .date { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
   .hit { position: relative; }
   .hit .main-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-card); }
@@ -164,8 +166,15 @@
   .mat .ib:hover { background: var(--color-card); color: var(--color-text); }
   .mat .ib .i { width: 20px; height: 20px; }
   .mat.done .name, .mat.done .sum { color: var(--color-text-secondary); text-decoration: line-through; }
+  .mat .at { display: inline-flex; align-items: center; gap: 4px; }
+  .mat .at .i { width: 14px; height: 14px; }
   .mats { padding: 0; overflow: hidden; }
   .mats .mat + .mat { border-top: 1px solid var(--line); border-radius: 0; }
+  .shop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 22px 0 8px; }
+  .shop > .i { color: var(--color-text-secondary); }
+  .shop .b { flex: 1 1 130px; min-width: 0; }
+  .shop h2 { font-size: 17px; }
+  .shop .link { min-height: 44px; gap: 6px; padding: 0 4px; font-weight: 600; }
   .sumline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 2px 0; font-size: 14px; }
   .group { display: flex; justify-content: space-between; gap: 12px; margin: 20px 0 8px; font-weight: 600; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -318,9 +327,11 @@
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
 <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></symbol>
+<symbol id="i-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="19" r="3" /> <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" /> <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" /></symbol>
 <symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol>
 <symbol id="i-signal" viewBox="0 0 24 24"><path d="M2 20h.01" /> <path d="M7 20v-4" /> <path d="M12 20v-8" /> <path d="M17 20V8" /> <path d="M22 4v16" /></symbol>
 <symbol id="i-square-check-big" viewBox="0 0 24 24"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344" /> <path d="m9 11 3 3L22 4" /></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5" /> <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244" /> <path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" /></symbol>
 <symbol id="i-text-align-start" viewBox="0 0 24 24"><path d="M21 5H3" /> <path d="M15 12H3" /> <path d="M17 19H3" /></symbol>
 <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
 <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12" /> <path d="m17 8-5-5-5 5" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></symbol>
@@ -359,8 +370,10 @@ function normalize(d) {
   const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
   const files = v => arr(v).map(f => ({ id: String(f.id), name: String(f.name || 'Datei'), type: String(f.type || '') }));
   const iso = v => /^\d{4}-\d\d-\d\d$/.test(v) && !isNaN(Date.parse(v)) ? v : '';
+  const shops = arr(d.shops).map(x => ({ ...x, id: String(x.id || uid()), name: String(x.name || '') }));
+  const shopIds = new Set(shops.map(x => x.id));
   return {
-    ...d, user: String(d.user || ''),
+    ...d, user: String(d.user || ''), shops,
     projects: arr(d.projects).map(p => ({
       ...p, id: String(p.id || uid()), name: String(p.name || ''), notes: String(p.notes || ''),
       due: iso(p.due), image: p.image ? String(p.image) : '', files: files(p.files),
@@ -372,7 +385,7 @@ function normalize(d) {
           start: start < end ? start : end, end: start < end ? end : start,
           assignee: String(s.assignee || ''), category: String(s.category || ''), desc: String(s.desc || ''),
           prio: PRIO[s.prio] ? s.prio : 'mid', files: files(s.files),
-          materials: arr(s.materials).map(m => ({ ...m, id: String(m.id || uid()), name: String(m.name || ''), bought: !!m.bought })),
+          materials: arr(s.materials).map(m => ({ ...m, id: String(m.id || uid()), name: String(m.name || ''), bought: !!m.bought, shop: shopIds.has(m.shop) ? m.shop : '' })),
         };
       }),
     })),
@@ -475,11 +488,14 @@ const projectDue = p => p.due || p.steps.reduce((m, s) => s.end > m ? s.end : m,
 const findProject = id => state.projects.find(p => p.id === id);
 const findStep = id => allTasks().find(x => x.s.id === id);
 const nameOf = (x, alt) => esc(x.name.trim() || alt);
+const allMats = () => allTasks().flatMap(x => x.s.materials.map(m => ({ ...x, m })));
+const findShop = id => state.shops.find(x => x.id === id);
+const sortedShops = () => [...state.shops].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 const byDate = (a, b) => (a.s.start || '9') < (b.s.start || '9') ? -1 : (a.s.start || '9') > (b.s.start || '9') ? 1 : 0;
 
 // ---------- Zustand der Oberfläche ----------
 let state = load();
-let filter = 'all', calMonth = today().slice(0, 7), calDay = today();
+let filter = 'all', shopFilter = 'all', calMonth = today().slice(0, 7), calDay = today();
 let route = [], lastHash = null, visited = 0;
 const app = document.getElementById('app');
 const url = (...p) => '#/' + p.map(encodeURIComponent).join('/');
@@ -524,14 +540,16 @@ function taskList(list, showProject, addId) {
     <div class="stack cols">${shown.map(x => taskCard(x, showProject)).join('')}</div>
     ${shown.length ? '' : empty('list-checks', 'Keine Aufgaben mit diesem Status.')}`;
 }
-function matRow(m, s) {
+function matRow(m, where) {
+  const shop = findShop(m.shop), sub = where || (shop ? icon('store') + nameOf(shop, 'Ohne Namen') : '');
   return `<div class="mat ${m.bought ? 'done' : ''}">${check('toggleMat', m.id, m.bought, 'Eingekauft')}
     <button class="b" data-act="editMat" data-id="${esc(m.id)}"><span class="name">${nameOf(m, 'Ohne Namen')}</span>
-      <span class="calc"><small class="muted">${esc(String(m.qty ?? '').trim() || '0')} ${esc(m.unit || 'Stk.')} × ${eur.format(num(m.price))}</small><span class="num sum">${eur.format(matTotal(m))}</span></span></button>
+      <span class="calc"><small class="muted">${esc(String(m.qty ?? '').trim() || '0')} ${esc(m.unit || 'Stk.')} × ${eur.format(num(m.price))}</small><span class="num sum">${eur.format(matTotal(m))}</span></span>
+      ${sub ? `<small class="muted at">${sub}</small>` : ''}</button>
     <button class="ib" data-act="editMat" data-id="${esc(m.id)}" aria-label="${nameOf(m, 'Material')} bearbeiten">${icon('pencil')}</button>
     <button class="ib" data-act="deleteMat" data-id="${esc(m.id)}" aria-label="${nameOf(m, 'Material')} löschen">${icon('trash-2')}</button></div>`;
 }
-const matBlock = s => s.materials.length ? `<div class="card mats">${s.materials.map(m => matRow(m, s)).join('')}</div>` : '';
+const matBlock = s => s.materials.length ? `<div class="card mats">${s.materials.map(m => matRow(m)).join('')}</div>` : '';
 function fileGrid(files, addAct, id) {
   return `<div class="files">${files.map(f => `<button class="file" data-act="openFile" data-id="${esc(f.id)}" aria-label="${esc(f.name)} öffnen">
       ${f.type.startsWith('image/') ? `<img data-blob="${esc(f.id)}" alt="">` : `${icon('file-text')}<span>${esc(f.name)}</span>`}</button>`).join('')}
@@ -623,14 +641,32 @@ function viewTask({ p, s }) {
       <div class="lbl">${icon('paperclip')}<h2>Anhänge (${s.files.length})</h2></div>${fileGrid(s.files, 'addTaskFile', s.id)}</div>
     </div>`;
 }
+// Offenes Material eines Ladens; '' steht für Material ohne Laden.
+const shopList = id => allMats().filter(x => !x.m.bought && x.m.shop === id);
+const shopTitle = id => id ? nameOf(findShop(id), 'Ohne Namen') : 'Ohne Laden';
 function viewMaterial() {
-  const groups = allTasks().filter(x => x.s.materials.some(m => !m.bought));
-  const c = calc(allTasks().map(x => x.s));
-  return `<div class="top">${back('#/start')}<div class="t"><h1>Einkaufsliste</h1></div></div>` + (groups.length
-    ? `<div class="card money" style="margin-top:0"><div><span class="muted">${c.matOpen} einzukaufen</span><b class="big num">${eur.format(c.open)}</b></div></div>`
-      + groups.map(({ p, s }) => `<div class="group"><a href="${url('aufgabe', s.id)}">${nameOf(s, 'Ohne Namen')}<br><span class="muted" style="font-size:13px;font-weight:400">${nameOf(p, 'Ohne Namen')}</span></a></div>
-        <div class="card mats">${s.materials.filter(m => !m.bought).map(m => matRow(m, s)).join('')}</div>`).join('')
-    : empty('shopping-cart', 'Es ist kein Material offen.')) + (allTasks().length ? fab('newMat', '', 'Neues Material') : '');
+  const c = calc(allTasks().map(x => x.s)), sum = l => eur.format(l.reduce((a, x) => a + matTotal(x.m), 0));
+  const lists = [...sortedShops().map(x => x.id), ''].map(id => ({ id, l: shopList(id) }));
+  if (shopFilter !== 'all' && (shopFilter ? !findShop(shopFilter) : !shopList('').length)) shopFilter = 'all';
+  const shown = lists.filter(x => shopFilter === 'all' ? x.l.length : x.id === shopFilter);
+  const chip = (id, name, n) => `<button data-act="shopFilter" data-id="${esc(id)}" aria-pressed="${shopFilter === id}">${name} (${n})</button>`;
+  const head = `<div class="top">${back('#/start')}<div class="t"><h1>Einkaufsliste</h1></div><a class="ib" href="#/laeden" aria-label="Läden verwalten">${icon('store')}</a></div>`;
+  const section = ({ id, l }) => `<div class="shop">${icon(id ? 'store' : 'package')}<div class="b"><h2>${shopTitle(id)}</h2><small class="muted">${l.length} offen, ${sum(l)}</small></div>
+      ${id || !state.shops.length ? '' : `<button class="link" data-act="assignShop">Zuordnen</button>`}
+      ${l.length ? `<button class="link" data-act="shareShop" data-id="${esc(id)}" aria-label="Liste ${shopTitle(id)} teilen">${icon('share-2')}Teilen</button>` : ''}</div>
+    ${l.length ? `<div class="card mats">${l.map(({ p, s, m }) => matRow(m, `${nameOf(s, 'Ohne Namen')} · ${nameOf(p, 'Ohne Namen')}`)).join('')}</div>` : empty('shopping-cart', 'Für diesen Laden ist nichts offen.')}`;
+  return head + (c.matOpen ? `<div class="card money" style="margin-top:0"><div><span class="muted">${c.matOpen} einzukaufen</span><b class="big num">${eur.format(c.open)}</b></div></div>` : '')
+    + (state.shops.length ? c.matOpen ? `<div class="chips">${chip('all', 'Alle', c.matOpen)}${lists.filter(x => x.id || x.l.length).map(x => chip(x.id, shopTitle(x.id), x.l.length)).join('')}</div>` : ''
+      : `<div class="card empty" style="margin-top:12px">${icon('store')}<p>Lege Läden an und ordne ihnen Material zu. Dann bekommst du für jeden Laden eine eigene Liste zum Teilen.</p><button class="btn primary" data-act="newShop">${icon('plus')}Neuer Laden</button></div>`)
+    + (c.matOpen ? shown.map(section).join('') : '<div style="height:12px"></div>' + empty('shopping-cart', 'Es ist kein Material offen.'))
+    + (allTasks().length ? fab('newMat', '', 'Neues Material') : '');
+}
+function viewShops() {
+  return `<div class="top">${back('#/material')}<div class="t"><h1>Läden</h1></div></div>` + (state.shops.length
+    ? `<div class="detail"><div class="card mats">${sortedShops().map(x => `<div class="mat"><button class="b" style="padding-left:12px" data-act="openShop" data-id="${esc(x.id)}"><span class="name">${nameOf(x, 'Ohne Namen')}</span><small class="muted">${shopList(x.id).length} einzukaufen</small></button>
+        <button class="ib" data-act="editShop" data-id="${esc(x.id)}" aria-label="${nameOf(x, 'Laden')} umbenennen">${icon('pencil')}</button>
+        <button class="ib" data-act="deleteShop" data-id="${esc(x.id)}" aria-label="${nameOf(x, 'Laden')} löschen">${icon('trash-2')}</button></div>`).join('')}</div></div>${fab('newShop', '', 'Neuer Laden')}`
+    : empty('store', 'Noch keine Läden.', `<button class="btn primary" data-act="newShop">${icon('plus')}Neuer Laden</button>`));
 }
 function viewSchedule(tab) {
   const all = allTasks(), head = rootTop('Terminplan') + tabs([['liste', 'list', 'Liste', '#/kalender/liste'], ['bauzeitenplan', 'chart-gantt', 'Bauzeitenplan', '#/kalender/bauzeitenplan'], ['monat', 'calendar-days', 'Kalender', '#/kalender/monat']], tab);
@@ -691,7 +727,8 @@ function gantt(list, grouped) {
 function viewMore() {
   const r = (act, ic, t, sub) => `<button data-act="${act}">${icon(ic)}<span>${t}<small>${sub}</small></span></button>`;
   return rootTop('Mehr') + `<div class="detail"><div class="card rows">
-      <a href="#/material">${icon('shopping-cart')}<span>Einkaufsliste<small>Offenes Material aus allen Projekten</small></span></a>
+      <a href="#/material">${icon('shopping-cart')}<span>Einkaufsliste<small>Offenes Material, sortiert nach Laden</small></span></a>
+      <a href="#/laeden">${icon('store')}<span>Läden<small>Anlegen, umbenennen und löschen</small></span></a>
       ${r('editUser', 'user', 'Dein Name', state.user ? esc(state.user) : 'Für die Begrüßung und die Zuständigkeit')}
       ${r('exportData', 'download', 'Export', 'Alle Daten und Anhänge als Datei sichern')}
       ${r('importData', 'upload', 'Import', 'Gesicherte Datei laden')}
@@ -713,6 +750,7 @@ function render() {
   else if (v === 'aufgaben') html = rootTop('Aufgaben') + taskList(allTasks(), true, '') + fab('newTask', '', 'Neue Aufgabe');
   else if (v === 'kalender') html = viewSchedule(id || 'bauzeitenplan');
   else if (v === 'material') { html = viewMaterial(); nav = 'mehr'; }
+  else if (v === 'laeden') { html = viewShops(); nav = 'mehr'; }
   else if (v === 'mehr') html = viewMore();
   else { html = viewStart(); nav = 'start'; }
   app.innerHTML = html;
@@ -779,14 +817,59 @@ async function addFiles(target) {
 }
 function findMat(id) { for (const x of allTasks()) { const m = x.s.materials.find(m => m.id === id); if (m) return { ...x, m }; } }
 const taskOptions = pid => allTasks().filter(x => !pid || x.p.id === pid).map(({ p, s }) => [s.id, (pid ? '' : nameOf(p, 'Ohne Namen') + ': ') + nameOf(s, 'Ohne Namen')]);
+// Gibt es den Namen schon, wird der vorhandene Laden verwendet.
+const shopByName = name => state.shops.find(x => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+function ensureShop(name) {
+  if (!name.trim()) return '';
+  let x = shopByName(name); if (!x) state.shops.push(x = { id: uid(), name: name.trim() });
+  return x.id;
+}
+const shopField = (cur, none) => ['shop', 'Laden', 'select', cur, [...(none ? [['', none]] : []), ...sortedShops().map(x => [x.id, nameOf(x, 'Ohne Namen')]), ['+', '+ Neuer Laden …']]];
+const shopFrom = d => d.shop === '+' ? ensureShop(d.newShop || '') : d.shop;
+// Blendet unter der Auswahl ein Namensfeld ein, sobald „Neuer Laden“ gewählt ist.
+function wireShop() {
+  const sel = dlg.querySelector('[name=shop]');
+  const sync = focus => {
+    const old = dlg.querySelector('[name=newShop]');
+    if (sel.value !== '+') return old?.closest('label').remove();
+    if (old) return;
+    sel.closest('label').insertAdjacentHTML('afterend', '<label>Name des Ladens<input name="newShop" type="text" placeholder="z. B. Baumarkt" autocomplete="off"></label>');
+    if (focus) dlg.querySelector('[name=newShop]').focus();
+  };
+  sel.addEventListener('change', () => sync(true)); sync(false);
+}
+// Gleiches Material mit gleicher Einheit wird für den Einkauf zusammengezählt.
+function shareText(id) {
+  const rows = new Map(), plain = q => /^\d+([.,]\d+)?$/.test(q);
+  for (const { m } of shopList(id)) {
+    const name = m.name.trim() || 'Ohne Namen', unit = String(m.unit || '').trim() || 'Stk.', qty = String(m.qty ?? '').trim();
+    const key = plain(qty) ? JSON.stringify([name.toLowerCase(), unit.toLowerCase()]) : m.id, old = rows.get(key);
+    if (old) old.qty = dec.format(num(old.qty) + num(qty)).replace(/\./g, ''); else rows.set(key, { name, unit, qty });
+  }
+  return `Einkaufsliste${id ? ' ' + findShop(id).name.trim() : ''}\n\n` + [...rows.values()].map(x => `☐ ${x.qty && x.qty !== '0' ? `${x.qty} ${x.unit} ` : ''}${x.name}`).join('\n');
+}
+async function shareList(id) {
+  const text = shareText(id);
+  if (navigator.share) {
+    try { await navigator.share({ title: text.split('\n')[0], text }); return; }
+    catch (e) { if (e.name === 'AbortError') return; console.error(e); }
+  }
+  try { await navigator.clipboard.writeText(text); toast('Liste kopiert. Du kannst sie jetzt in eine Nachricht einfügen.'); }
+  catch {
+    openDlg(`<h2 id="dlg-t">Liste kopieren</h2><textarea readonly rows="10" aria-label="Einkaufsliste">${esc(text)}</textarea><div class="acts"><button class="btn" data-n>Schließen</button></div>`);
+    dlg.querySelector('[data-n]').onclick = () => dlg.close(); dlg.querySelector('textarea').select();
+  }
+}
 function matForm(sid, m, pid) {
-  const fields = [['name', 'Material', 'text', m?.name || '', 'z. B. Gipskartonplatten'], [['qty', 'Menge', 'dec', m?.qty ?? '1'], ['unit', 'Einheit', 'text', m?.unit || '', 'Stk.']], ['price', 'Preis pro Einheit in €', 'dec', m?.price ?? '', '0,00'], ['bought', 'Bereits eingekauft', 'tick', m?.bought]];
+  const fields = [['name', 'Material', 'text', m?.name || '', 'z. B. Gipskartonplatten'], [['qty', 'Menge', 'dec', m?.qty ?? '1'], ['unit', 'Einheit', 'text', m?.unit || '', 'Stk.']], ['price', 'Preis pro Einheit in €', 'dec', m?.price ?? '', '0,00'],
+    shopField(m ? m.shop : route[0] === 'material' && findShop(shopFilter) ? shopFilter : '', 'Kein Laden'), ['bought', 'Bereits eingekauft', 'tick', m?.bought]];
   if (!sid) fields.push(['sid', 'Aufgabe', 'select', '', taskOptions(pid)]);
   form(m ? 'Material bearbeiten' : 'Neues Material', fields, m ? 'Speichern' : 'Hinzufügen', d => {
-    const x = m || { id: uid() }; Object.assign(x, { name: d.name.trim(), qty: d.qty, unit: d.unit.trim(), price: d.price, bought: !!d.bought });
+    const x = m || { id: uid() }; Object.assign(x, { name: d.name.trim(), qty: d.qty, unit: d.unit.trim(), price: d.price, shop: shopFrom(d), bought: !!d.bought });
     if (!m) findStep(sid || d.sid).s.materials.push(x);
     commit();
   }, m && ['Löschen', () => A.deleteMat(m.id)]);
+  wireShop();
 }
 
 // ---------- Aktionen ----------
@@ -849,6 +932,33 @@ const A = {
   },
   toggleMat: id => { const { m } = findMat(id); m.bought = !m.bought; commit(); if (m.bought && route[0] === 'material') toast('Als eingekauft markiert.'); },
 
+  shopFilter: id => { shopFilter = id; render(); },
+  openShop: id => { shopFilter = id; visited++; location.hash = '#/material'; },
+  newShop: () => form('Neuer Laden', [['name', 'Name', 'text', '', 'z. B. Baumarkt']], 'Anlegen', d => {
+    if (!d.name.trim()) return;
+    if (shopByName(d.name)) return toast('Diesen Laden gibt es schon.');
+    ensureShop(d.name); commit();
+  }),
+  editShop: id => { const x = findShop(id); form('Laden umbenennen', [['name', 'Name', 'text', x.name]], 'Speichern', d => {
+    if (!d.name.trim()) return;
+    if ((shopByName(d.name) || x) !== x) return toast('Diesen Laden gibt es schon.');
+    x.name = d.name.trim(); commit();
+  }); },
+  deleteShop: async id => {
+    const n = allMats().filter(x => x.m.shop === id).length;
+    if (!await ask('Laden löschen?', `„${shopTitle(id)}“ wird gelöscht.${n ? ' Das zugeordnete Material bleibt erhalten und steht dann unter „Ohne Laden“.' : ''}`, 'Löschen')) return;
+    allMats().forEach(({ m }) => { if (m.shop === id) m.shop = ''; });
+    state.shops = state.shops.filter(x => x.id !== id); commit();
+  },
+  assignShop: () => {
+    form('Material zuordnen', [shopField(sortedShops()[0].id), ...shopList('').map(({ m, s }) => ['m-' + m.id, `<span>${nameOf(m, 'Ohne Namen')}<br><small class="muted">${nameOf(s, 'Ohne Namen')}</small></span>`, 'tick'])], 'Zuordnen', d => {
+      const picked = shopList('').filter(({ m }) => d['m-' + m.id]); if (!picked.length) return toast('Es war kein Material ausgewählt.');
+      const shop = shopFrom(d); picked.forEach(({ m }) => { m.shop = shop; }); commit();
+    });
+    wireShop();
+  },
+  shareShop: id => shareList(id),
+
   addTaskFile: id => addFiles(findStep(id).s),
   addProjectFile: id => addFiles(findProject(id)),
   openFile: async id => {
@@ -887,7 +997,7 @@ const A = {
       const before = state; state = normalize(data);
       if (!save()) { state = before; return; }
       const keep = new Set(state.projects.flatMap(projectFiles)); dropBlobs(before.projects.flatMap(projectFiles).filter(x => !keep.has(x)));
-      filter = 'all'; location.hash = '#/start'; render(); toast('Import abgeschlossen.');
+      filter = shopFilter = 'all'; location.hash = '#/start'; render(); toast('Import abgeschlossen.');
     } catch (e) { console.error(e); toast('Die Datei konnte nicht gelesen werden.'); }
   },
 };
