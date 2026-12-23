@@ -950,10 +950,10 @@ const A = {
 
   newTask: pid => {
     if (!state.projects.length) { toast('Lege zuerst ein Projekt an.'); return A.newProject(); }
-    const f = [['name', 'Name', 'text', '', 'z. B. Decke abhängen'], [['start', 'Beginn (optional)', 'date', ''], ['end', 'Ende (optional)', 'date', '']]];
+    const f = [['name', 'Name', 'text', '', 'z. B. Decke abhängen'], [['start', 'Beginn (optional)', 'date', ''], ['end', 'Ende (optional)', 'date', '']], ['hours', 'Arbeitszeit in Stunden (optional)', 'dec', '', '0']];
     if (!pid) f.push(['pid', 'Projekt', 'select', '', state.projects.map(p => [p.id, nameOf(p, 'Ohne Namen')])]);
     form('Neue Aufgabe', f, 'Anlegen', d => {
-      const s = { id: uid(), name: d.name.trim(), hours: '', status: 'open', done: false, start: '', end: '', assignee: '', category: '', prio: 'mid', tags: [], desc: '', files: [], materials: [] };
+      const s = { id: uid(), name: d.name.trim(), hours: d.hours.trim(), status: 'open', done: false, start: '', end: '', assignee: '', category: '', prio: 'mid', tags: [], desc: '', files: [], materials: [] };
       setDates(s, d.start, d.end); findProject(pid || d.pid).steps.push(s); filter = 'all'; commit();
     });
   },
