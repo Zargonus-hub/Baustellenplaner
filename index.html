@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0B1220">
 <title>BaustellenPlaner</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B1220'/%3E%3Cpath d='M5 22h22M8 19a8 8 0 0 1 16 0M13 12V9h6v3' fill='none' stroke='%23F97316' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -228,6 +228,7 @@
 
   /* Dialoge */
   dialog { width: 100%; max-width: 520px; max-height: 88dvh; margin: auto auto 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); background: var(--color-surface); color: var(--color-text); border: 0; border-radius: 20px 20px 0 0; overflow-y: auto; }
+  dialog:has(.acts) { padding-bottom: 0; scroll-padding-bottom: 92px; }
   dialog::backdrop { background: #050A14B3; }
   dialog h2 { font-size: 18px; margin-bottom: 14px; }
   dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; }
@@ -235,12 +236,20 @@
   dialog .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   dialog .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
   dialog .tick input { width: 22px; height: 22px; accent-color: var(--color-success); }
-  dialog .acts { display: flex; gap: 10px; margin-top: 6px; }
+  dialog .acts { display: flex; gap: 10px; margin-top: 6px; padding: 10px 0 calc(18px + env(safe-area-inset-bottom)); background: var(--color-surface); }
+  @media (min-height: 300px) { dialog .acts { position: sticky; bottom: 0; } }
   dialog .acts .btn { flex: 1; }
   dialog .rows { margin: 0 -18px; }
   dialog img { max-width: 100%; max-height: 62dvh; display: block; margin: 0 auto 14px; border-radius: 10px; }
   #toast { position: fixed; z-index: 50; left: 16px; right: 16px; bottom: calc(var(--nav-h) + 86px); margin: auto; width: fit-content; max-width: 480px; background: var(--color-text); color: var(--color-background); border-radius: var(--radius-button); padding: 11px 16px; font-weight: 600; }
   #toast:empty { display: none; }
+
+  /* Bildschirmtastatur offen (Klasse und Maße setzt das Skript): --kb ist der verdeckte Teil, --vh die sichtbare Höhe */
+  .kb { scroll-padding-bottom: calc(var(--kb) + 16px); }
+  .kb .fab { display: none; }
+  .kb dialog { bottom: var(--kb); max-height: calc(var(--vh) - 12px); }
+  .kb #toast { bottom: calc(var(--kb) + 16px); }
+  @media (max-width: 899.98px) { .kb nav { display: none; } }
 
   @media (min-width: 600px) {
     dialog { margin: auto; border-radius: 20px; }
@@ -863,13 +872,38 @@ async function shareList(id) {
 function matForm(sid, m, pid) {
   const fields = [['name', 'Material', 'text', m?.name || '', 'z. B. Gipskartonplatten'], [['qty', 'Menge', 'dec', m?.qty ?? '1'], ['unit', 'Einheit', 'text', m?.unit || '', 'Stk.']], ['price', 'Preis pro Einheit in €', 'dec', m?.price ?? '', '0,00'],
     shopField(m ? m.shop : route[0] === 'material' && findShop(shopFilter) ? shopFilter : '', 'Kein Laden'), ['bought', 'Bereits eingekauft', 'tick', m?.bought]];
-  if (!sid) fields.push(['sid', 'Aufgabe', 'select', '', taskOptions(pid)]);
+  if (m || !sid) fields.splice(1, 0, ['sid', 'Aufgabe', 'select', sid, taskOptions(pid)]);
   form(m ? 'Material bearbeiten' : 'Neues Material', fields, m ? 'Speichern' : 'Hinzufügen', d => {
     const x = m || { id: uid() }; Object.assign(x, { name: d.name.trim(), qty: d.qty, unit: d.unit.trim(), price: d.price, shop: shopFrom(d), bought: !!d.bought });
-    if (!m) findStep(sid || d.sid).s.materials.push(x);
-    commit();
+    const to = findStep(d.sid || sid).s, moved = m && to.id !== sid;
+    if (moved) { const from = findStep(sid).s; from.materials = from.materials.filter(y => y !== m); }
+    if (!m || moved) to.materials.push(x);
+    commit(); if (moved) toast(`Verschoben nach „${to.name.trim() || 'Ohne Namen'}“.`);
   }, m && ['Löschen', () => A.deleteMat(m.id)]);
   wireShop();
+}
+
+// ---------- Bildschirmtastatur ----------
+// Browser mit interactive-widget verkleinern die Seite selbst, bei allen anderen wird der verdeckte Teil über --kb ausgeglichen.
+const vv = window.visualViewport;
+if (vv && matchMedia('(pointer: coarse)').matches) {
+  const root = document.documentElement, typing = () => document.activeElement?.matches('textarea:not([readonly]), input:not([type=checkbox], [type=date], [type=file])');
+  let full = innerHeight, width = innerWidth, last = 0;
+  const sync = () => {
+    const h = Math.round(vv.height * vv.scale), zoomed = vv.scale > 1.05;
+    if (innerWidth !== width) { width = innerWidth; full = h; }
+    full = Math.max(full, h);
+    const on = typing() && full - h > 150;
+    root.classList.toggle('kb', on);
+    root.style.setProperty('--vh', h + 'px');
+    root.style.setProperty('--kb', (on && !zoomed ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0) + 'px');
+    // Nur bei geänderter Höhe nachführen, sonst ließe sich die Seite nicht mehr frei scrollen.
+    if (on && !zoomed && h !== last) requestAnimationFrame(() => { const el = document.activeElement; if (el.offsetHeight < h / 2) el.scrollIntoView({ block: 'nearest' }); });
+    last = h;
+  };
+  vv.addEventListener('resize', sync); vv.addEventListener('scroll', sync);
+  // Ohne offene Tastatur gilt die aktuelle Höhe als volle Höhe, zum Beispiel nach dem Wechsel in den geteilten Bildschirm.
+  document.addEventListener('focusin', () => { if (!root.classList.contains('kb')) full = Math.round(vv.height * vv.scale); });
 }
 
 // ---------- Aktionen ----------
