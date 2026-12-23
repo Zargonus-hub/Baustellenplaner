@@ -155,11 +155,15 @@
   .file span { padding: 0 8px; max-height: 2.9em; overflow: hidden; }
   .file.add:hover { background: #3E4E66; }
 
-  .mat { display: flex; align-items: center; gap: 4px; padding: 6px 12px 6px 4px; min-height: 58px; }
-  .mat .b { flex: 1; min-width: 0; }
-  .mat .b button { text-align: left; font-weight: 600; }
-  .mat small { display: block; font-size: 13px; }
-  .mat.done .b button, .mat.done .sum { color: var(--color-text-secondary); text-decoration: line-through; }
+  .mat { display: flex; align-items: center; padding: 6px 4px; min-height: 60px; }
+  .mat .b { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 4px 6px 4px 4px; text-align: left; }
+  .mat .name { font-weight: 600; }
+  .mat .calc { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; }
+  .mat small { font-size: 13px; }
+  .mat .ib { width: 40px; color: var(--color-text-secondary); }
+  .mat .ib:hover { background: var(--color-card); color: var(--color-text); }
+  .mat .ib .i { width: 20px; height: 20px; }
+  .mat.done .name, .mat.done .sum { color: var(--color-text-secondary); text-decoration: line-through; }
   .mats { padding: 0; overflow: hidden; }
   .mats .mat + .mat { border-top: 1px solid var(--line); border-radius: 0; }
   .sumline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 2px 0; font-size: 14px; }
@@ -522,9 +526,10 @@ function taskList(list, showProject, addId) {
 }
 function matRow(m, s) {
   return `<div class="mat ${m.bought ? 'done' : ''}">${check('toggleMat', m.id, m.bought, 'Eingekauft')}
-    <div class="b"><button data-act="editMat" data-id="${esc(m.id)}">${nameOf(m, 'Ohne Namen')}</button>
-      <small class="muted">${esc(String(m.qty ?? '').trim() || '0')} ${esc(m.unit || 'Stk.')} × ${eur.format(num(m.price))}</small></div>
-    <span class="num sum">${eur.format(matTotal(m))}</span></div>`;
+    <button class="b" data-act="editMat" data-id="${esc(m.id)}"><span class="name">${nameOf(m, 'Ohne Namen')}</span>
+      <span class="calc"><small class="muted">${esc(String(m.qty ?? '').trim() || '0')} ${esc(m.unit || 'Stk.')} × ${eur.format(num(m.price))}</small><span class="num sum">${eur.format(matTotal(m))}</span></span></button>
+    <button class="ib" data-act="editMat" data-id="${esc(m.id)}" aria-label="${nameOf(m, 'Material')} bearbeiten">${icon('pencil')}</button>
+    <button class="ib" data-act="deleteMat" data-id="${esc(m.id)}" aria-label="${nameOf(m, 'Material')} löschen">${icon('trash-2')}</button></div>`;
 }
 const matBlock = s => s.materials.length ? `<div class="card mats">${s.materials.map(m => matRow(m, s)).join('')}</div>` : '';
 function fileGrid(files, addAct, id) {
@@ -781,7 +786,7 @@ function matForm(sid, m, pid) {
     const x = m || { id: uid() }; Object.assign(x, { name: d.name.trim(), qty: d.qty, unit: d.unit.trim(), price: d.price, bought: !!d.bought });
     if (!m) findStep(sid || d.sid).s.materials.push(x);
     commit();
-  }, m && ['Löschen', () => { const { s } = findMat(m.id); s.materials = s.materials.filter(x => x !== m); commit(); }]);
+  }, m && ['Löschen', () => A.deleteMat(m.id)]);
 }
 
 // ---------- Aktionen ----------
@@ -837,6 +842,11 @@ const A = {
   addMat: sid => matForm(sid),
   newMat: pid => matForm('', null, pid),
   editMat: id => { const x = findMat(id); matForm(x.s.id, x.m); },
+  deleteMat: async id => {
+    const { s, m } = findMat(id);
+    if (!await ask('Material löschen?', `„${nameOf(m, 'Ohne Namen')}“ wird aus der Aufgabe „${nameOf(s, 'Ohne Namen')}“ gelöscht.`, 'Löschen')) return;
+    s.materials = s.materials.filter(x => x !== m); commit();
+  },
   toggleMat: id => { const { m } = findMat(id); m.bought = !m.bought; commit(); if (m.bought && route[0] === 'material') toast('Als eingekauft markiert.'); },
 
   addTaskFile: id => addFiles(findStep(id).s),
