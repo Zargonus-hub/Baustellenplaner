@@ -233,6 +233,22 @@
     dialog { margin: auto; border-radius: 20px; }
     .stats { grid-template-columns: repeat(4, 1fr); }
   }
+  /* Tablet hochkant: zwei Spalten bei unterer Menüleiste */
+  @media (min-width: 740px) {
+    main { padding-inline: 24px; }
+    .hero, .top, .tabs, .chips { margin-inline: -24px; }
+    .chips { padding-inline: 24px; }
+    .hero { padding-inline: 24px; }
+    .hero > svg.scene { left: auto; right: 0; width: 480px; }
+    .top { padding-inline: 16px; }
+    .tiles { grid-template-columns: repeat(4, 1fr); }
+    .stack.cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* Aufgabendetails zweispaltig, sobald neben der Seitenleiste genug Platz ist */
+  @media (min-width: 740px) and (max-width: 899.98px), (min-width: 1000px) {
+    .detail.split { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+    .split > .side > .lbl:first-child { margin-top: 0; }
+  }
   @media (min-width: 900px) {
     body { padding-left: 220px; }
     main { padding: 0 32px 110px; }
@@ -245,16 +261,13 @@
     .fab { bottom: 28px; right: 32px; }
     #toast { bottom: 32px; }
     .hero { margin: 0 -32px; padding: 32px 32px 30px; min-height: 230px; justify-content: flex-end; }
-    .hero > svg.scene { left: auto; right: 0; width: 480px; }
     .hero .brand { display: none; }
     .hero .hello { font-size: 30px; }
-    .tiles { grid-template-columns: repeat(4, 1fr); }
     .top { margin: 0 -32px; padding: 14px 24px 8px; }
     .top.root .t { padding-left: 8px; }
     .tabs { margin-inline: 0; }
     .tabs a { flex-direction: row; justify-content: center; gap: 8px; font-size: 14px; padding-block: 12px; }
     .chips { margin-inline: 0; padding-inline: 0; }
-    .stack.cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .detail { max-width: 720px; }
     .g-name { width: 180px; }
     .g-head .m b { left: 192px; }
@@ -584,7 +597,7 @@ function viewTask({ p, s }) {
   const list = (id, a) => `<datalist id="${id}">${[...new Set(a)].filter(Boolean).sort().map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
   return `<div class="top">${back(url('projekt', p.id, 'aufgaben'))}<div class="t"><h1>Aufgabe</h1></div>
       <button class="ib" data-act="deleteTask" data-id="${esc(s.id)}" aria-label="Aufgabe löschen">${icon('trash-2')}</button>${more('taskMenu', s.id, 'Aufgabenmenü')}</div>
-    <div class="detail"><div class="card">
+    <div class="detail split"><div><div class="card">
       <div class="title-row">${check('toggleTask', s.id, s.status === 'done', 'Erledigt')}
         <div class="b"><textarea data-grow data-f="name" data-id="${esc(s.id)}" rows="1" aria-label="Name der Aufgabe" placeholder="Name der Aufgabe">${esc(s.name)}</textarea>
         <a class="muted" href="${url('projekt', p.id, 'aufgaben')}">${nameOf(p, 'Ohne Namen')}</a></div></div>
@@ -598,11 +611,11 @@ function viewTask({ p, s }) {
       </div></div>
       ${list('people', [state.user, ...allTasks().map(x => x.s.assignee)])}${list('cats', [...CATEGORIES, ...allTasks().map(x => x.s.category)])}
       <div class="lbl">${icon('text-align-start')}<h2><label for="desc">Beschreibung</label></h2></div>
-      <textarea id="desc" data-grow data-f="desc" data-id="${esc(s.id)}" rows="3" placeholder="Was ist zu tun?" style="background-color:var(--color-surface)">${esc(s.desc)}</textarea>
-      <div class="lbl">${icon('package')}<h2>Material (${s.materials.length})</h2><button class="link" data-act="addMat" data-id="${esc(s.id)}">${icon('plus', 's')}Hinzufügen</button></div>
+      <textarea id="desc" data-grow data-f="desc" data-id="${esc(s.id)}" rows="3" placeholder="Was ist zu tun?" style="background-color:var(--color-surface)">${esc(s.desc)}</textarea></div>
+      <div class="side"><div class="lbl">${icon('package')}<h2>Material (${s.materials.length})</h2><button class="link" data-act="addMat" data-id="${esc(s.id)}">${icon('plus', 's')}Hinzufügen</button></div>
       ${matBlock(s)}
       ${s.materials.length ? `<div class="sumline"><span>Offen: <b class="num">${eur.format(c.open)}</b></span><span class="muted">Eingekauft: <span class="num">${eur.format(c.bought)}</span></span></div>` : ''}
-      <div class="lbl">${icon('paperclip')}<h2>Anhänge (${s.files.length})</h2></div>${fileGrid(s.files, 'addTaskFile', s.id)}
+      <div class="lbl">${icon('paperclip')}<h2>Anhänge (${s.files.length})</h2></div>${fileGrid(s.files, 'addTaskFile', s.id)}</div>
     </div>`;
 }
 function viewMaterial() {
