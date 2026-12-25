@@ -53,6 +53,7 @@
   .ib:hover { background: var(--color-surface); }
   .tabs { display: flex; margin: 0 -16px 16px; border-bottom: 1px solid var(--line); }
   .tabs a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 2px 11px; font-size: 13px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .tabs.fit a { flex: 1 1 auto; }
   .tabs a[aria-current] { color: var(--color-primary); border-color: var(--color-primary); font-weight: 600; }
 
   /* Bausteine */
@@ -205,6 +206,12 @@
   .g-bar { position: absolute; z-index: 1; top: 12px; height: 26px; border-radius: 5px; background: var(--color-primary); }
   .g-bar.work { background: var(--color-info); } .g-bar.done { background: var(--color-success); }
   .g-now { position: absolute; top: 90px; bottom: 0; width: 2px; background: var(--color-primary); z-index: 2; pointer-events: none; }
+  .hours .g-line:not(.g-proj, .g-group) .g-days { height: 64px; }
+  .hours .g-bar { top: 19px; }
+  .hours .g-bar.none { opacity: .6; }
+  .hours .g-name small { display: block; color: var(--color-text-secondary); font-size: 12.5px; }
+  .hours .g-head .g-name { color: var(--color-text-secondary); }
+  .g-head .h { width: var(--d); padding: 9px 0 9px 5px; border-left: 1px solid var(--line); font-size: 13px; }
   .g-group { background: #243146; }
   .g-group .g-name { width: auto; max-width: 320px; gap: 6px; border: 0; background: none; font-size: 13px; color: #CBD5E1; }
   .g-dep .g-name { box-shadow: inset 4px 0 var(--color-primary-light); }
@@ -675,7 +682,7 @@ const back = to => `<button class="ib" data-act="back" data-id="${esc(to)}" aria
 const more = (act, id, label) => `<button class="ib" data-act="${act}" data-id="${esc(id)}" aria-label="${label}">${icon('ellipsis-vertical')}</button>`;
 const rootTop = t => `<div class="top root"><div class="t"><h1>${t}</h1></div></div>`;
 const fab = (act, id, label) => `<button class="fab" data-act="${act}" data-id="${esc(id)}" aria-label="${label}">${icon('plus')}</button>`;
-const tabs = (items, cur) => `<div class="tabs">${items.map(([k, ic, l, h]) => `<a href="${h}" ${k === cur ? 'aria-current="page"' : ''}>${icon(ic)}${l}</a>`).join('')}</div>`;
+const tabs = (items, cur) => `<div class="tabs ${items.length === 4 ? 'fit' : ''}">${items.map(([k, ic, l, h]) => `<a href="${h}" ${k === cur ? 'aria-current="page"' : ''}>${icon(ic)}${l}</a>`).join('')}</div>`;
 const check = (act, id, on, label) => `<button class="check" role="checkbox" aria-checked="${on}" data-act="${act}" data-id="${esc(id)}" aria-label="${label}"><span>${icon('check')}</span></button>`;
 const bar = (pct, c = '') => `<div class="bar ${c}" role="progressbar" aria-label="Fortschritt" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`;
 const pill = s => `<span class="pill ${s.status}">${STATUS[s.status]}</span>`;
@@ -782,7 +789,7 @@ function viewProject(p, tab) {
   }
   if (tab === 'plan') {
     const chip = (k, l) => `<button data-act="planView" data-id="${k}" aria-pressed="${planView === k}">${l}</button>`;
-    return head + planCard(p) + `<div class="chips">${chip('ablauf', 'Ablauf')}${chip('balken', 'Bauzeitenplan')}</div>` + (planView === 'ablauf' ? flow(p) : gantt(projectTasks(p), false)) + addTask;
+    return head + planCard(p) + `<div class="chips">${chip('ablauf', 'Ablauf')}${chip('stunden', 'Bauzeitenplan')}${chip('kalender', 'Kalenderplan')}</div>` + (planView === 'ablauf' ? flow(p) : planView === 'stunden' ? hourPlan(projectTasks(p), false) : gantt(projectTasks(p), false)) + addTask;
   }
   if (tab === 'material') {
     const groups = ordered(p).filter(s => s.materials.length);
@@ -868,7 +875,7 @@ function viewShops() {
     : empty('store', 'Noch keine Läden.', `<button class="btn primary" data-act="newShop">${icon('plus')}Neuer Laden</button>`));
 }
 function viewSchedule(tab) {
-  const all = sortedTasks(), head = rootTop('Terminplan') + tabs([['liste', 'list', 'Liste', '#/kalender/liste'], ['bauzeitenplan', 'chart-gantt', 'Bauzeitenplan', '#/kalender/bauzeitenplan'], ['monat', 'calendar-days', 'Kalender', '#/kalender/monat']], tab);
+  const all = sortedTasks(), head = rootTop('Terminplan') + tabs([['liste', 'list', 'Liste', '#/kalender/liste'], ['bauzeitenplan', 'chart-gantt', 'Bauzeitenplan', '#/kalender/bauzeitenplan'], ['kalenderplan', 'calendar-days', 'Kalenderplan', '#/kalender/kalenderplan'], ['monat', 'layout-dashboard', 'Monat', '#/kalender/monat']], tab);
   const plus = fab('newTask', '', 'Neue Aufgabe');
   if (tab === 'liste') {
     const t = today(), su = addDays(monday(t), 6), g = { 'Überfällig': [], 'Heute': [], 'Diese Woche': [], 'Später': [], 'Ohne Termin': [] };
@@ -891,7 +898,7 @@ function viewSchedule(tab) {
       <div class="side"><div class="group">${fmt(calDay, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
       <div class="stack cols">${l.map(x => taskCard(x, true)).join('')}</div>${l.length ? '' : '<p class="muted">Keine Aufgaben an diesem Tag.</p>'}</div></div>` + plus;
   }
-  return head + gantt(all, true) + plus;
+  return head + (tab === 'bauzeitenplan' ? hourPlan(all, true) : gantt(all, true)) + plus;
 }
 // Alle Aufgaben eines Projekts untereinander in der Reihenfolge der Ausführung
 function flow(p) {
@@ -927,6 +934,43 @@ function drawArrows(g) {
   }
   if (d) box.insertAdjacentHTML('beforeend', `<svg class="g-arrows" width="${o.width}" height="${o.height}" aria-hidden="true"><path class="halo" d="${d}"/><path d="${d}"/><path class="tip" d="${tips}"/></svg>`);
 }
+const planRow = (cls, name, inner, width) => `<div class="g-row ${cls}"><div class="g-name">${name}</div><div class="g-days" style="width:${width}px">${inner}</div></div>`;
+// Zeilen eines Plans: voneinander abhängige Aufgaben stehen als Gruppe zusammen, danach folgen die einzelnen.
+function planRows(list, grouped, line, title) {
+  const head = t => `<div class="g-row g-line g-group"><div class="g-name">${t}</div></div>`;
+  const rows = p => {
+    const l = list.filter(x => x.p === p), sets = chains(p).map(c => l.filter(x => c.has(x.s.id))).filter(c => c.length);
+    const groups = l.map(x => sets.find(c => c[0] === x)).filter(c => c?.length > 1), single = sets.filter(c => c.length === 1).flat();
+    return groups.map((c, i) => head(`${icon('link-2', 's')}Gruppe ${i + 1}: ${c.length} Aufgaben`) + c.map(x => line(x, 'g-dep')).join('')).join('')
+      + (groups.length && single.length ? head('Ohne Abhängigkeit') : '') + l.filter(x => single.includes(x)).map(x => line(x, '')).join('');
+  };
+  return state.projects.filter(p => list.some(x => x.p === p))
+    .map(p => (grouped ? `<div class="g-row g-line g-proj"><div class="g-name">${title(p)}</div></div>` : '') + rows(p)).join('');
+}
+const planLegend = (list, extra) => `<div class="legend"><span><i style="background:var(--color-primary)"></i>Geplant</span><span><i style="background:var(--color-info)"></i>In Arbeit</span><span><i style="background:var(--color-success)"></i>Erledigt</span>${list.some(x => x.s.after.length) ? `<span>${icon('arrow-right', 's')} Abhängigkeit</span>` : ''}${extra}</div>`;
+// Bauzeitenplan in Arbeitsstunden: Je Projekt schließen die Aufgaben in der Reihenfolge des Ablaufs aneinander an, Kalendertage spielen keine Rolle.
+function hourPlan(list, grouped) {
+  if (!list.length) return empty('chart-gantt', 'Noch keine Aufgaben.');
+  const from = new Map(), sum = new Map();
+  for (const { p, s } of list.filter(x => x.p.steps.length)) if (!sum.has(p)) {
+    let h = 0; for (const x of ordered(p)) { from.set(x.id, h); h += Math.max(0, num(x.hours)); }
+    sum.set(p, h);
+  }
+  // Der Plan passt möglichst ganz in die sichtbare Breite neben der Namensspalte, kurze Aufgaben bleiben aber erkennbar.
+  const room = app.clientWidth - parseFloat(getComputedStyle(app).paddingLeft) * 2 - (wide.matches ? 240 : innerWidth >= 900 ? 180 : 112);
+  const total = Math.max(...sum.values()), H = Math.max(Math.min(24, (room - 30) / (total || 1)), Math.min(5, 5000 / (total || 1)));
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(x => x * H >= 44) || Math.ceil(44 / H / 1000) * 1000;
+  const n = Math.max(Math.ceil((total * H + 24) / (step * H)), Math.ceil(room / (step * H))), W = n * step * H;
+  const line = ({ s }, cls) => {
+    const h = Math.max(0, num(s.hours)), a = from.get(s.id), name = nameOf(s, 'Ohne Namen'), text = h ? `${fmtH(h)}, von Stunde ${dec.format(a)} bis ${dec.format(a + h)}` : 'ohne Stunden';
+    return planRow('g-line ' + cls, `<a href="${url('aufgabe', s.id)}"><span>${name}</span><small>${h ? fmtH(h) : 'ohne Stunden'}</small></a>`,
+      `<a class="g-bar ${s.status} ${h ? '' : 'none'}" data-sid="${esc(s.id)}" data-after="${esc(JSON.stringify(s.after))}" href="${url('aufgabe', s.id)}" style="left:${a * H + 1}px;width:${Math.max(6, h * H - 2)}px" title="${name}: ${text}" aria-label="${name}, ${text}, ${STATUS[s.status]}"></a>`, W);
+  };
+  const ticks = Array.from({ length: n }, (_, i) => `<span class="h">${dec.format(i * step)}</span>`).join('');
+  return `<div class="gantt hours" tabindex="0" role="region" aria-label="Bauzeitenplan in Arbeitsstunden" style="--d:${step * H}px" data-left="0"><div class="g-in">
+      ${planRow('g-head', 'Stunden', ticks, W)}${planRows(list, grouped, line, p => `${nameOf(p, 'Ohne Namen')} · ${fmtH(sum.get(p))}`)}</div></div>
+    ${planLegend(list, grouped ? '' : `<span class="muted">Gesamt ${fmtH(total)}</span>`)}`;
+}
 function gantt(list, grouped) {
   const dated = list.filter(x => x.s.start), none = list.filter(x => !x.s.start && x.s.status !== 'done');
   const undated = none.length ? `<div class="group">Ohne Termin</div><div class="stack cols">${none.map(x => taskCard(x, grouped)).join('')}</div>` : '';
@@ -941,28 +985,18 @@ function gantt(list, grouped) {
     const m = d.slice(0, 7); if (months.at(-1)?.k === m) months.at(-1).n++; else months.push({ k: m, n: 1 });
     const w = monday(d); if (weeks.at(-1)?.k === w) weeks.at(-1).n++; else weeks.push({ k: w, n: 1 });
   }
-  const row = (cls, name, inner) => `<div class="g-row ${cls}"><div class="g-name">${name}</div><div class="g-days" style="width:${n * D}px">${inner}</div></div>`;
+  const row = (cls, name, inner) => planRow(cls, name, inner, n * D);
   const line = ({ s }, cls) => {
     const a = Math.max(0, diff(from, s.start)), b = Math.min(n - 1, diff(from, s.end));
     return row('g-line ' + cls, `<a href="${url('aufgabe', s.id)}"><span>${nameOf(s, 'Ohne Namen')}</span></a>`, a <= b ? `<a class="g-bar ${s.status}" data-sid="${esc(s.id)}" data-after="${esc(JSON.stringify(s.after))}" href="${url('aufgabe', s.id)}" style="left:${a * D + 1}px;width:${(b - a + 1) * D - 2}px" title="${nameOf(s, 'Ohne Namen')}: ${range(s)}" aria-label="${nameOf(s, 'Ohne Namen')}, ${range(s)}, ${STATUS[s.status]}"></a>` : '');
   };
-  // Voneinander abhängige Aufgaben stehen als Gruppe zusammen, danach folgen die einzelnen.
-  const rows = p => {
-    const l = dated.filter(x => x.p === p), sets = chains(p).map(c => l.filter(x => c.has(x.s.id))).filter(c => c.length);
-    const groups = l.map(x => sets.find(c => c[0] === x)).filter(c => c?.length > 1), single = sets.filter(c => c.length === 1).flat();
-    const head = t => `<div class="g-row g-line g-group"><div class="g-name">${t}</div></div>`;
-    return groups.map((c, i) => head(`${icon('link-2', 's')}Gruppe ${i + 1}: ${c.length} Aufgaben`) + c.map(x => line(x, 'g-dep')).join('')).join('')
-      + (groups.length && single.length ? head('Ohne Abhängigkeit') : '') + l.filter(x => single.includes(x)).map(x => line(x, '')).join('');
-  };
-  const body = state.projects.filter(p => dated.some(x => x.p === p))
-    .map(p => (grouped ? `<div class="g-row g-line g-proj"><div class="g-name">${nameOf(p, 'Ohne Namen')}</div></div>` : '') + rows(p)).join('');
-  return `<div class="gantt" tabindex="0" role="region" aria-label="Bauzeitenplan" style="--d:${D}px" data-left="${(diff(from, t) - 3) * D}"><div class="g-in">
+  const body = planRows(dated, grouped, line, p => nameOf(p, 'Ohne Namen'));
+  return `<div class="gantt" tabindex="0" role="region" aria-label="Kalenderplan" style="--d:${D}px" data-left="${(diff(from, t) - 3) * D}"><div class="g-in">
       ${row('g-head', '', months.map(m => `<span class="m" style="width:${m.n * D}px">${m.n > 6 ? `<b>${fmt(m.k + '-01', { month: 'long', year: 'numeric' })}</b>` : ''}</span>`).join(''))}
       ${row('g-head', '', weeks.map(w => `<span class="w" style="width:${w.n * D}px">KW ${week(w.k)}</span>`).join(''))}
       ${row('g-head', '', days.map((d, i) => `<span class="d ${i % 7 > 4 ? 'we' : ''} ${d === t ? 'now' : ''}">${+d.slice(8)}</span>`).join(''))}
       ${body}<div class="g-now" data-x="${diff(from, t) * D + D / 2 - 1}"></div></div></div>
-    <div class="legend"><span><i style="background:var(--color-primary)"></i>Geplant</span><span><i style="background:var(--color-info)"></i>In Arbeit</span><span><i style="background:var(--color-success)"></i>Erledigt</span>${dated.some(x => x.s.after.length) ? `<span>${icon('arrow-right', 's')} Abhängigkeit</span>` : ''}
-      <button class="ib" data-act="ganttToday" aria-label="Zu heute springen">${icon('locate-fixed')}</button></div>${undated}`;
+    ${planLegend(dated, `<button class="ib" data-act="ganttToday" aria-label="Zu heute springen">${icon('locate-fixed')}</button>`)}${undated}`;
 }
 function viewMore() {
   const r = (act, ic, t, sub) => `<button data-act="${act}">${icon(ic)}<span>${t}<small>${sub}</small></span></button>`;
@@ -991,7 +1025,7 @@ function render() {
   else if (t) { html = viewTask(t); nav = 'aufgaben'; }
   else if (v === 'projekte') html = viewProjects();
   else if (v === 'aufgaben') html = rootTop('Alle Aufgaben') + taskList(sortedTasks(), true, '') + fab('newTask', '', 'Neue Aufgabe');
-  else if (v === 'kalender') html = viewSchedule(id || 'bauzeitenplan');
+  else if (v === 'kalender') html = viewSchedule(id || 'kalenderplan');
   else if (v === 'materialien') html = viewAllMaterial();
   else if (v === 'material') { html = viewMaterial(); nav = 'materialien'; }
   else if (v === 'laeden') { html = viewShops(); nav = 'materialien'; }
@@ -1003,7 +1037,7 @@ function render() {
   app.querySelectorAll('[data-blob]').forEach(async el => { try { const u = await blobUrl(el.dataset.blob); if (u) el.src = u; } catch (e) { console.error(e); } });
   const g = app.querySelector('.gantt');
   if (g) {
-    const now = g.querySelector('.g-now'); now.style.left = g.querySelector('.g-name').offsetWidth + +now.dataset.x + 'px';
+    const now = g.querySelector('.g-now'); if (now) now.style.left = g.querySelector('.g-name').offsetWidth + +now.dataset.x + 'px';
     drawArrows(g); g.scrollLeft = gx ?? g.dataset.left;
   }
   const ch = app.querySelector('.chips'); if (ch) ch.scrollLeft = cx;
