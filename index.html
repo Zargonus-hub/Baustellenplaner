@@ -207,18 +207,17 @@
   .g-bar.work { background: var(--color-info); } .g-bar.done { background: var(--color-success); }
   .g-now { position: absolute; top: 90px; bottom: 0; width: 2px; background: var(--color-primary); z-index: 2; pointer-events: none; }
   .hours .g-line:not(.g-proj, .g-group) .g-days { height: 64px; }
-  .hours .g-bar { top: 19px; }
+  .hours .g-bar { top: 19px; border-radius: 4px; }
   .hours .g-bar.none { opacity: .6; }
   .hours .g-name small { display: block; color: var(--color-text-secondary); font-size: 12.5px; }
   .hours .g-head .g-name { color: var(--color-text-secondary); }
-  .g-head .h { width: var(--d); padding: 9px 0 9px 5px; border-left: 1px solid var(--line); font-size: 13px; }
+  .g-head .h { padding: 9px 0 9px 4px; border-left: 1px solid var(--line); font-size: 13px; }
   .g-group { background: #243146; }
   .g-group .g-name { width: auto; max-width: 320px; gap: 6px; border: 0; background: none; font-size: 13px; color: #CBD5E1; }
   .g-dep .g-name { box-shadow: inset 4px 0 var(--color-primary-light); }
   .g-arrows { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
-  .g-arrows path { fill: none; stroke: var(--color-text); stroke-width: 1.8; stroke-linejoin: round; }
-  .g-arrows .halo { stroke: var(--color-background); stroke-width: 4.5; }
-  .g-arrows .tip { fill: var(--color-text); stroke: var(--color-background); stroke-width: 1; }
+  .g-arrows path { fill: none; stroke: #CBD5E1; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .g-arrows .halo { stroke: var(--color-surface); stroke-width: 6; }
   .legend .i { vertical-align: -3px; margin-right: 6px; }
   .g-proj .g-name { width: auto; max-width: 320px; border: 0; background: none; font-weight: 600; padding-block: 9px; }
   .g-proj { background: #18212F; }
@@ -925,14 +924,16 @@ function drawArrows(g) {
   let d = '', tips = '';
   for (const bar of bars.values()) for (const id of JSON.parse(bar.dataset.after)) {
     if (!bars.has(id)) continue;
-    const a = pos(bars.get(id)), z = pos(bar), x = z.l + Math.min(11, (z.r - z.l) / 2), down = z.t > a.t, y = down ? z.t : z.b, s = down ? -1 : 1;
-    // Liegt der Beginn unter dem Vorgänger, geht der Pfeil gerade nach unten, sonst seitlich aus dem Balken heraus.
-    if (x > a.r) d += `M${a.r} ${(a.t + a.b) / 2}H${x}V${y + s * 5}`;
-    else if (x >= a.l) d += `M${x} ${down ? a.b : a.t}V${y + s * 5}`;
-    else d += `M${a.l} ${(a.t + a.b) / 2}H${x}V${y + s * 5}`;
-    tips += `M${x} ${y}l-5 ${s * 8}h10z`;
+    const a = pos(bars.get(id)), z = pos(bar), x = z.l + Math.min(14, (z.r - z.l) / 2), v = z.t > a.t ? 1 : -1, y = (v > 0 ? z.t : z.b) - v * 3;
+    // Liegt der Beginn unter dem Vorgänger, geht der Pfeil gerade nach unten, sonst im Bogen seitlich aus dem Balken heraus.
+    if (x >= a.l && x <= a.r) d += `M${x} ${v > 0 ? a.b : a.t}V${y}`;
+    else {
+      const side = x > a.r ? 1 : -1, x0 = side > 0 ? a.r : a.l, m = (a.t + a.b) / 2, c = Math.min(16, Math.abs(x - x0), Math.abs(y - m));
+      d += `M${x0} ${m}H${x - side * c}Q${x} ${m} ${x} ${m + v * c}V${y}`;
+    }
+    tips += `M${x - 4.5} ${y - v * 5}L${x} ${y}L${x + 4.5} ${y - v * 5}`;
   }
-  if (d) box.insertAdjacentHTML('beforeend', `<svg class="g-arrows" width="${o.width}" height="${o.height}" aria-hidden="true"><path class="halo" d="${d}"/><path d="${d}"/><path class="tip" d="${tips}"/></svg>`);
+  if (d) box.insertAdjacentHTML('beforeend', `<svg class="g-arrows" width="${o.width}" height="${o.height}" aria-hidden="true"><path class="halo" d="${d}${tips}"/><path d="${d}"/><path class="tip" d="${tips}"/></svg>`);
 }
 const planRow = (cls, name, inner, width) => `<div class="g-row ${cls}"><div class="g-name">${name}</div><div class="g-days" style="width:${width}px">${inner}</div></div>`;
 // Zeilen eines Plans: voneinander abhängige Aufgaben stehen als Gruppe zusammen, danach folgen die einzelnen.
@@ -956,18 +957,18 @@ function hourPlan(list, grouped) {
     let h = 0; for (const x of ordered(p)) { from.set(x.id, h); h += Math.max(0, num(x.hours)); }
     sum.set(p, h);
   }
-  // Der Plan passt möglichst ganz in die sichtbare Breite neben der Namensspalte, kurze Aufgaben bleiben aber erkennbar.
+  // Eine Stunde bleibt immer als eigene Spalte erkennbar, nur sehr lange Projekte werden enger. Kurze Projekte füllen die sichtbare Breite.
   const room = app.clientWidth - parseFloat(getComputedStyle(app).paddingLeft) * 2 - (wide.matches ? 240 : innerWidth >= 900 ? 180 : 112);
-  const total = Math.max(...sum.values()), H = Math.max(Math.min(24, (room - 30) / (total || 1)), Math.min(5, 5000 / (total || 1)));
-  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(x => x * H >= 44) || Math.ceil(44 / H / 1000) * 1000;
+  const total = Math.max(...sum.values()), H = Math.max(Math.min(48, Math.floor((room - 24) / (total || 1))), total <= 120 ? 28 : total <= 300 ? 16 : Math.min(8, 5000 / total));
+  const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(x => x * H >= 28) || Math.ceil(28 / H / 1000) * 1000;
   const n = Math.max(Math.ceil((total * H + 24) / (step * H)), Math.ceil(room / (step * H))), W = n * step * H;
   const line = ({ s }, cls) => {
     const h = Math.max(0, num(s.hours)), a = from.get(s.id), name = nameOf(s, 'Ohne Namen'), text = h ? `${fmtH(h)}, von Stunde ${dec.format(a)} bis ${dec.format(a + h)}` : 'ohne Stunden';
     return planRow('g-line ' + cls, `<a href="${url('aufgabe', s.id)}"><span>${name}</span><small>${h ? fmtH(h) : 'ohne Stunden'}</small></a>`,
-      `<a class="g-bar ${s.status} ${h ? '' : 'none'}" data-sid="${esc(s.id)}" data-after="${esc(JSON.stringify(s.after))}" href="${url('aufgabe', s.id)}" style="left:${a * H + 1}px;width:${Math.max(6, h * H - 2)}px" title="${name}: ${text}" aria-label="${name}, ${text}, ${STATUS[s.status]}"></a>`, W);
+      `<a class="g-bar ${s.status} ${h ? '' : 'none'}" data-sid="${esc(s.id)}" data-after="${esc(JSON.stringify(s.after))}" href="${url('aufgabe', s.id)}" style="left:${a * H}px;width:${Math.max(6, h * H)}px" title="${name}: ${text}" aria-label="${name}, ${text}, ${STATUS[s.status]}"></a>`, W);
   };
-  const ticks = Array.from({ length: n }, (_, i) => `<span class="h">${dec.format(i * step)}</span>`).join('');
-  return `<div class="gantt hours" tabindex="0" role="region" aria-label="Bauzeitenplan in Arbeitsstunden" style="--d:${step * H}px" data-left="0"><div class="g-in">
+  const ticks = Array.from({ length: n }, (_, i) => `<span class="h" style="width:${step * H}px">${dec.format(i * step)}</span>`).join('');
+  return `<div class="gantt hours" tabindex="0" role="region" aria-label="Bauzeitenplan in Arbeitsstunden" style="--d:${H >= 14 ? H : step * H}px" data-left="0"><div class="g-in">
       ${planRow('g-head', 'Stunden', ticks, W)}${planRows(list, grouped, line, p => `${nameOf(p, 'Ohne Namen')} · ${fmtH(sum.get(p))}`)}</div></div>
     ${planLegend(list, grouped ? '' : `<span class="muted">Gesamt ${fmtH(total)}</span>`)}`;
 }
