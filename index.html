@@ -146,6 +146,7 @@
   .field { display: grid; grid-template-columns: 24px minmax(80px, 1fr) minmax(0, 1.6fr); align-items: center; gap: 12px; }
   .field > .i { color: var(--color-text-secondary); }
   .field .v { min-height: 44px; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border-radius: var(--radius-button); background: var(--color-card); text-align: left; }
+  .field .v small { display: block; color: #CBD5E1; font-size: 13px; }
   .field select.open { background-color: #7A4A20; }
   .field select.work { background-color: #274B86; }
   .field select.done { background-color: #1F6B43; }
@@ -205,6 +206,7 @@
   .g-now { position: absolute; top: 90px; bottom: 0; width: 2px; background: var(--color-primary); z-index: 2; pointer-events: none; }
   .g-proj .g-name { width: auto; max-width: 320px; border: 0; background: none; font-weight: 600; padding-block: 9px; }
   .g-proj { background: #18212F; }
+  .planbox { margin-bottom: 14px; }
   .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 14px; font-size: 14px; }
   .legend i { display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 8px; vertical-align: -3px; }
   .legend .ib { margin-left: auto; background: var(--color-surface); border-radius: 50%; }
@@ -237,8 +239,11 @@
   dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; }
   dialog label { display: grid; gap: 5px; font-size: 14px; }
   dialog .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  dialog .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
   dialog .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
   dialog .tick input { width: 22px; height: 22px; accent-color: var(--color-success); }
+  dialog .week .tick { flex-direction: column; justify-content: center; gap: 4px; font-size: 14px; }
+  dialog form > p { font-size: 14px; }
   dialog .acts { display: flex; gap: 10px; margin-top: 6px; padding: 10px 0 calc(18px + env(safe-area-inset-bottom)); background: var(--color-surface); }
   @media (min-height: 300px) { dialog .acts { position: sticky; bottom: 0; } }
   dialog .acts .btn { flex: 1; }
@@ -372,6 +377,8 @@
 <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" /></symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+<symbol id="i-link-2" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2" /> <path d="M15 7h2a5 5 0 1 1 0 10h-2" /> <line x1="8" x2="16" y1="12" y2="12" /></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5" /> <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></symbol>
 <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></symbol>
 <symbol id="i-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="19" r="3" /> <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" /> <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" /></symbol>
 <symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol>
@@ -412,6 +419,9 @@ const STATUS = { open: 'Offen', work: 'In Arbeit', done: 'Erledigt' };
 const PRIO = { low: 'Niedrig', mid: 'Mittel', high: 'Hoch' };
 // Felder der Aufgabe, die sich unter „Mehr“ ausblenden lassen. Ausgeblendete Werte bleiben gespeichert.
 const OPTIONAL = { assignee: 'Zuständig', category: 'Kategorie', prio: 'Priorität', tags: 'Tags' };
+const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+// Vorgabe für die automatische Einplanung: Stunden pro Tag und Arbeitstage (0 = Montag)
+const PLAN = { dayHours: 8, days: [0, 1, 2, 3, 4] };
 const CATEGORIES = ['Abbruch', 'Boden', 'Dach', 'Dämmung', 'Elektro', 'Fenster & Türen', 'Fliesen', 'Garten', 'Heizung', 'Malerarbeiten', 'Maurerarbeiten', 'Sanitär', 'Trockenbau'];
 
 // ---------- Daten ----------
@@ -427,12 +437,15 @@ function normalize(d) {
     ...d, user: String(d.user || ''), hidden, shops,
     projects: arr(d.projects).map(p => ({
       ...p, id: String(p.id || uid()), name: String(p.name || ''), notes: String(p.notes || ''),
+      start: iso(p.start), dayHours: dayHoursOf(p.dayHours), days: daysOf(p.days),
       due: iso(p.due), image: p.image ? String(p.image) : '', files: files(p.files),
-      steps: arr(p.steps).map(s => {
+      steps: arr(p.steps).map((s, _, all) => {
         const status = STATUS[s.status] ? s.status : s.done ? 'done' : 'open';
         const start = iso(s.start) || iso(s.end), end = iso(s.end) || start;
         return {
           ...s, id: String(s.id || uid()), name: String(s.name || ''), hours: s.hours ?? '', status, done: status === 'done',
+          // auto: Termin wird berechnet. Ältere Aufgaben mit Datum bleiben fest.
+          auto: !start || s.auto === true, after: Array.isArray(s.after) ? [...new Set(s.after.map(String))].filter(x => x !== String(s.id) && all.some(y => String(y.id) === x)) : [],
           start: start < end ? start : end, end: start < end ? end : start,
           assignee: String(s.assignee || ''), category: String(s.category || ''), desc: String(s.desc || ''),
           prio: PRIO[s.prio] ? s.prio : 'mid', tags: parseTags(Array.isArray(s.tags) ? s.tags.join() : s.tags), files: files(s.files),
@@ -450,9 +463,12 @@ function load() {
   return normalize({ hourlyRate: 0, projects: [] });
 }
 function save() {
+  state.projects.forEach(plan);
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; }
   catch (e) { console.error(e); toast('Speichern fehlgeschlagen. Der Speicher des Browsers ist voll oder gesperrt.'); return false; }
 }
+function dayHoursOf(v) { const n = num(v); return n > 0 && n <= 24 ? n : PLAN.dayHours; }
+function daysOf(v) { const d = Array.isArray(v) ? [0, 1, 2, 3, 4, 5, 6].filter(x => v.includes(x)) : []; return d.length ? d : [...PLAN.days]; }
 function parseTags(v) { return [...new Set(String(v ?? '').split(',').map(x => x.trim()).filter(Boolean))]; }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function num(v) {
@@ -522,6 +538,76 @@ function range(s) {
 }
 const isLate = s => !!s.end && s.status !== 'done' && s.end < today();
 
+// ---------- Automatische Einplanung ----------
+const isWorkday = (p, d) => p.days.includes((new Date(ms(d)).getUTCDay() + 6) % 7);
+// Verteilt Stunden ab einem Tag auf die freie Zeit der Arbeitstage; used sind die schon belegten Stunden je Tag.
+function place(p, used, from, hours) {
+  let start = '', end = from;
+  for (let d = from, i = 0; i < 4000; i++, d = addDays(d, 1)) {
+    const free = isWorkday(p, d) ? p.dayHours - (used[d] || 0) : 0;
+    if (free < .001) continue;
+    const h = Math.min(free, hours);
+    used[d] = (used[d] || 0) + h; hours -= h; start ||= d; end = d;
+    if (hours < .001) break;
+  }
+  return { start: start || from, end };
+}
+// Belegt die Zeit einer Aufgabe mit feststehendem Zeitraum von vorn; was nicht hineinpasst, zählt zum letzten Tag.
+function reserve(p, used, s) {
+  let hours = num(s.hours);
+  for (let d = s.start; hours > 0; d = addDays(d, 1)) {
+    const last = d >= s.end, h = last ? hours : isWorkday(p, d) ? Math.min(hours, p.dayHours) : 0;
+    used[d] = (used[d] || 0) + h; hours -= h;
+  }
+}
+// Füllt den Kalender eines Projekts: feste Termine zuerst, dann laufende und offene Aufgaben in Listenreihenfolge nach ihren Vorgängern.
+// Offene Aufgaben liegen nie in der Vergangenheit, Verzögerungen schieben deshalb alles Folgende weiter.
+function plan(p) {
+  const used = {}, t = today(), todo = [], hoursOf = s => num(s.hours) > 0 ? num(s.hours) : p.dayHours;
+  const running = [];
+  for (const s of p.steps) {
+    if (!s.auto || s.status === 'done') { if (s.start) reserve(p, used, s); }
+    else if (s.status === 'work' && s.start) running.push(s);
+    else todo.push(s);
+  }
+  for (const s of running) {
+    s.end = place(p, used, s.start, hoursOf(s)).end;
+    if (s.end < t) { s.end = t; used[t] = Math.max(used[t] || 0, p.dayHours); }
+  }
+  while (todo.length) {
+    const i = Math.max(0, todo.findIndex(s => !todo.some(x => s.after.includes(x.id)))), [s] = todo.splice(i, 1);
+    const before = p.steps.filter(x => s.after.includes(x.id) && !todo.includes(x)), dated = before.filter(x => x.end);
+    s.start = s.end = '';
+    // Ohne Starttermin des Projekts gibt nur ein Vorgänger mit Termin den Beginn vor.
+    if (!p.start && (!dated.length || before.some(x => !x.end && x.status !== 'done'))) continue;
+    // Feste Vorgänger ohne Stunden (z. B. Trocknungszeit) belegen ihren letzten Tag ganz.
+    const from = [p.start, t, ...dated.map(x => x.status !== 'done' && !num(x.hours) ? addDays(x.end, 1) : x.end)].reduce((a, b) => a > b ? a : b);
+    Object.assign(s, place(p, used, from, hoursOf(s)));
+  }
+}
+// Ein eingetragenes Datum ist fest und löst die Abhängigkeit auf, ohne Datum wird wieder automatisch geplant.
+function fixDates(p, s, a, b) {
+  if (a && !b && num(s.hours) > 0) b = place(p, {}, a, num(s.hours)).end;
+  const had = s.after.length && (a || b);
+  setDates(s, a, b); s.auto = !s.start; if (!s.auto) s.after = [];
+  return had;
+}
+function setStatus(s, v) {
+  const t = today(); s.status = v; s.done = v === 'done';
+  if (!s.auto || !s.start || v === 'open') return;
+  if (s.start > t) s.start = t;
+  if (s.done && s.end > t) s.end = t;
+}
+// Aufgaben, die direkt oder über andere von s abhängen und deshalb nicht Vorgänger von s sein können.
+function followers(p, s) {
+  const r = new Set([s.id]);
+  for (let n = 0; n !== r.size;) { n = r.size; for (const x of p.steps) if (x.after.some(id => r.has(id))) r.add(x.id); }
+  return r;
+}
+const daysText = p => p.days.length === 7 ? 'jeden Tag' : p.days.length > 2 && p.days.at(-1) - p.days[0] === p.days.length - 1 ? `${WEEKDAYS[p.days[0]]} bis ${WEEKDAYS[p.days.at(-1)]}` : p.days.map(d => WEEKDAYS[d]).join(', ');
+const planText = p => `Höchstens ${fmtH(p.dayHours)} pro Tag, ${daysText(p)}`;
+const lastEnd = p => p.steps.reduce((m, s) => s.end > m ? s.end : m, '');
+
 // ---------- Berechnungen ----------
 const matTotal = m => num(m.qty) * num(m.price);
 // Eingekauftes Material zählt nicht zu den offenen Kosten.
@@ -536,7 +622,7 @@ function calc(steps) {
 }
 const allTasks = () => state.projects.flatMap(p => p.steps.map(s => ({ p, s })));
 const projectTasks = p => p.steps.map(s => ({ p, s }));
-const projectDue = p => p.due || p.steps.reduce((m, s) => s.end > m ? s.end : m, '');
+const projectDue = p => p.due || lastEnd(p);
 const shows = k => !state.hidden.includes(k);
 const findProject = id => state.projects.find(p => p.id === id);
 const findStep = id => allTasks().find(x => x.s.id === id);
@@ -578,12 +664,20 @@ function projectCard(p) {
         <span class="num">${eur.format(c.open)} offen</span></div>
     </div></article>`;
 }
+const afterNames = (p, s) => p.steps.filter(x => s.after.includes(x.id)).map(x => nameOf(x, 'Ohne Namen')).join(', ');
+const period = (p, s) => s.start ? `<span>${range(s)}${s.auto || p.start ? `<small>${s.auto ? 'automatisch' : 'festes Datum'}</small>` : ''}</span>` : 'Festlegen';
+function planCard(p) {
+  const end = lastEnd(p), late = p.due && end > p.due;
+  return `<div class="card rows planbox"><button data-act="editPlan" data-id="${esc(p.id)}">${icon('clock')}<span>${p.start ? `Start ${dLong(p.start)}${end ? `, geplant bis ${dLong(end)}` : ''}` : 'Starttermin festlegen'}
+    <small>${p.start ? planText(p) : 'Aufgaben ohne Datum werden dann automatisch eingeplant'}</small>${late ? `<small class="late">Später als „Fertig bis ${dLong(p.due)}“</small>` : ''}</span></button></div>`;
+}
 function taskCard({ p, s }, showProject) {
   return `<article class="card task hit ${s.status}">
     ${check('toggleTask', s.id, s.status === 'done', 'Erledigt')}
     <div class="b"><h3><a class="main-link" href="${url('aufgabe', s.id)}">${nameOf(s, 'Ohne Namen')}</a></h3>
       ${showProject ? `<span class="muted" style="font-size:13px">${nameOf(p, 'Ohne Namen')}</span>` : ''}
-      <span class="date ${isLate(s) ? 'late' : 'muted'}">${icon('calendar-days', 's')}${s.start ? range(s) + (isLate(s) ? ' überfällig' : '') : 'kein Termin'}</span>
+      <span class="date ${isLate(s) ? 'late' : 'muted'}">${icon(p.start && s.start && !s.auto ? 'pin' : 'calendar-days', 's')}${s.start ? range(s) + (isLate(s) ? ' überfällig' : '') : 'kein Termin'}</span>
+      ${s.after.length ? `<span class="date muted">${icon('link-2', 's')}<span>nach ${afterNames(p, s)}</span></span>` : ''}
       ${shows('tags') && s.tags.length ? `<span class="tags">${s.tags.map(x => `<span>${esc(x)}</span>`).join('')}</span>` : ''}</div>
     ${pill(s)}</article>`;
 }
@@ -651,12 +745,12 @@ function viewProject(p, tab) {
     const stat = (l, v) => `<div class="card"><span class="muted">${l}</span><b class="num">${v}</b></div>`, due = projectDue(p);
     return head + `<div class="halves"><div class="stack">${progress}
       <div class="stats">${stat('Offene Kosten', eur.format(c.open))}${stat('Eingekauft', eur.format(c.bought))}${stat('Arbeitszeit', fmtH(c.hours))}${stat('Aufgaben erledigt', `${c.done} / ${c.n}`)}</div>
-      <div class="card rows"><button data-act="editProject" data-id="${esc(p.id)}">${icon('calendar-days')}<span>${due ? 'Fertig bis ' + dLong(due) : 'Fertigstellung festlegen'}${due && !p.due ? '<small>Ergibt sich aus der letzten Aufgabe</small>' : ''}</span></button>
+      ${planCard(p).replace(' planbox', '')}<div class="card rows"><button data-act="editProject" data-id="${esc(p.id)}">${icon('calendar-days')}<span>${due ? 'Fertig bis ' + dLong(due) : 'Fertigstellung festlegen'}${due && !p.due ? '<small>Ergibt sich aus der letzten Aufgabe</small>' : ''}</span></button>
         <button data-act="projectImage" data-id="${esc(p.id)}">${icon('image')}<span>${p.image ? 'Projektbild ändern' : 'Projektbild hinzufügen'}</span></button></div></div>
       <div class="side"><div class="lbl">${icon('text-align-start')}<h2><label for="notes">Notizen</label></h2></div>
       <textarea id="notes" data-grow data-f="notes" data-id="${esc(p.id)}" rows="4" placeholder="Notizen zum Projekt">${esc(p.notes)}</textarea></div></div>${addTask}`;
   }
-  if (tab === 'plan') return head + gantt(projectTasks(p), false) + addTask;
+  if (tab === 'plan') return head + planCard(p) + gantt(projectTasks(p), false) + addTask;
   if (tab === 'material') {
     const groups = p.steps.filter(s => s.materials.length);
     return head + (groups.length ? `<div class="card money" style="margin-top:0"><div><span class="muted">Offene Kosten</span><b class="big num">${eur.format(c.open)}</b></div><div><span class="muted">Eingekauft</span><b class="num">${eur.format(c.bought)}</b></div></div>`
@@ -672,7 +766,7 @@ function viewProject(p, tab) {
   return head + progress + (p.steps.length ? '' : '<div style="height:12px"></div>') + taskList(projectTasks(p), false, p.id) + addTask;
 }
 function viewTask({ p, s }) {
-  const c = calc([s]), f = (ic, l, v) => `<div class="field">${icon(ic)}<label for="f-${l}">${l}</label>${v}</div>`;
+  const c = calc([s]), f = (ic, l, v) => `<div class="field">${icon(ic)}<label for="f-${l.replace(' ', '-')}">${l}</label>${v}</div>`;
   const inp = (l, k, ph, x = '') => `<input id="f-${l}" data-f="${k}" data-id="${esc(s.id)}" value="${esc(k === 'tags' ? s.tags.join(', ') : s[k])}" placeholder="${ph}" autocomplete="off" ${x}>`;
   const sel = (l, k, o, cls) => `<select id="f-${l}" class="${cls}" data-f="${k}" data-id="${esc(s.id)}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${s[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const list = (id, a) => `<datalist id="${id}">${[...new Set(a)].filter(Boolean).sort().map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
@@ -684,7 +778,8 @@ function viewTask({ p, s }) {
         <a class="muted" href="${url('projekt', p.id, 'aufgaben')}">${nameOf(p, 'Ohne Namen')}</a></div></div>
       <div class="fields">
         ${f('circle-dot', 'Status', sel('Status', 'status', STATUS, s.status))}
-        ${f('calendar-days', 'Zeitraum', `<button id="f-Zeitraum" class="v ${isLate(s) ? 'late' : ''}" data-act="editDates" data-id="${esc(s.id)}">${s.start ? range(s) : 'Festlegen'}</button>`)}
+        ${f('calendar-days', 'Zeitraum', `<button id="f-Zeitraum" class="v ${isLate(s) ? 'late' : ''}" data-act="editDates" data-id="${esc(s.id)}">${period(p, s)}</button>`)}
+        ${p.steps.length > 1 ? f('link-2', 'Abhängig von', `<button id="f-Abhängig-von" class="v" data-act="editAfter" data-id="${esc(s.id)}">${afterNames(p, s) || 'Keiner Aufgabe'}</button>`) : ''}
         ${shows('assignee') ? f('user', 'Zuständig', inp('Zuständig', 'assignee', 'Name', 'list="people"')) : ''}
         ${shows('category') ? f('wrench', 'Kategorie', inp('Kategorie', 'category', 'z. B. Elektro', 'list="cats"')) : ''}
         ${shows('prio') ? f('signal', 'Priorität', sel('Priorität', 'prio', PRIO, s.prio)) : ''}
@@ -799,6 +894,7 @@ function viewMore() {
 
 // ---------- Darstellung ----------
 function render() {
+  state.projects.forEach(plan);
   const hash = location.hash || '#/start', fresh = hash !== lastHash;
   try { route = hash.slice(2).split('/').map(decodeURIComponent); } catch { route = ['start']; }
   const oldG = app.querySelector('.gantt'), gx = !fresh && oldG ? oldG.scrollLeft : null, cx = fresh ? 0 : app.querySelector('.chips')?.scrollLeft || 0;
@@ -851,11 +947,11 @@ function ask(title, text, yes) {
   });
 }
 // Felder: [Schlüssel, Beschriftung, Art, Wert, Optionen]; ein verschachteltes Array steht nebeneinander.
-function form(title, fields, submit, onOk, extra) {
+function form(title, fields, submit, onOk, extra, hint) {
   const one = ([k, l, type, v, o]) => type === 'tick' ? `<label class="tick"><input type="checkbox" name="${k}" ${v ? 'checked' : ''}>${l}</label>`
     : `<label>${l}${type === 'select' ? `<select name="${k}">${o.map(([a, b]) => `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${b}</option>`).join('')}</select>`
       : `<input name="${k}" type="${type === 'dec' ? 'text' : type}" ${type === 'dec' ? 'inputmode="decimal"' : ''} value="${esc(v)}" placeholder="${o || ''}" autocomplete="off">`}</label>`;
-  openDlg(`<h2 id="dlg-t">${title}</h2><form>${fields.map(f => Array.isArray(f[0]) ? `<div class="two">${f.map(one).join('')}</div>` : one(f)).join('')}
+  openDlg(`<h2 id="dlg-t">${title}</h2><form>${hint ? `<p class="muted">${hint}</p>` : ''}${fields.map(f => Array.isArray(f[0]) ? `<div class="${f.length > 2 ? 'week' : 'two'}">${f.map(one).join('')}</div>` : one(f)).join('')}
     <div class="acts">${extra ? `<button type="button" class="btn danger" data-x>${extra[0]}</button>` : '<button type="button" class="btn" data-n>Abbrechen</button>'}<button class="btn primary">${submit}</button></div></form>`);
   const el = dlg.querySelector('form');
   el.onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(el)); dlgClose = () => onOk(d); dlg.close(); };
@@ -967,13 +1063,20 @@ const A = {
   ganttToday: () => { const g = app.querySelector('.gantt'); g.scrollTo({ left: g.dataset.left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
   addMenu: () => menu('Hinzufügen', [['house', 'Neues Projekt', () => A.newProject()], ['list-checks', 'Neue Aufgabe', () => A.newTask('')], ...(allTasks().length ? [['package', 'Neues Material', () => A.newMat('')]] : [])]),
 
-  newProject: () => form('Neues Projekt', [['name', 'Name', 'text', '', 'z. B. Bad sanieren'], ['due', 'Fertig bis (optional)', 'date', '']], 'Anlegen', d => {
-    const p = { id: uid(), name: d.name.trim(), notes: '', due: d.due, image: '', files: [], steps: [] };
+  newProject: () => form('Neues Projekt', [['name', 'Name', 'text', '', 'z. B. Bad sanieren'], [['start', 'Start (optional)', 'date', ''], ['due', 'Fertig bis (optional)', 'date', '']], ['dayHours', 'Maximale Arbeitszeit pro Tag in Stunden', 'dec', dec.format(PLAN.dayHours)]], 'Anlegen', d => {
+    const p = { id: uid(), name: d.name.trim(), notes: '', start: d.start, dayHours: dayHoursOf(d.dayHours), days: [...PLAN.days], due: d.due, image: '', files: [], steps: [] };
     state.projects.push(p); save(); location.hash = url('projekt', p.id, 'aufgaben');
   }),
   editProject: id => { const p = findProject(id); form('Projekt bearbeiten', [['name', 'Name', 'text', p.name], ['due', 'Fertig bis (optional)', 'date', p.due]], 'Speichern', d => { p.name = d.name.trim(); p.due = d.due; commit(); }); },
+  editPlan: id => { const p = findProject(id); form('Automatisch einplanen', [['start', 'Starttermin', 'date', p.start], ['dayHours', 'Maximale Arbeitszeit pro Tag in Stunden', 'dec', dec.format(p.dayHours)],
+    WEEKDAYS.map((l, i) => ['day' + i, l, 'tick', p.days.includes(i)])], 'Speichern', d => {
+    const h = num(d.dayHours), days = WEEKDAYS.map((_, i) => i).filter(i => d['day' + i]);
+    if (!(h > 0 && h <= 24)) return toast('Nicht gespeichert: Die Arbeitszeit pro Tag muss zwischen 0 und 24 Stunden liegen.');
+    if (!days.length) return toast('Nicht gespeichert: Wähle mindestens einen Arbeitstag.');
+    Object.assign(p, { start: d.start, dayHours: h, days }); commit();
+  }, null, 'Aufgaben ohne festes Datum werden ab dem Starttermin in der Reihenfolge der Liste eingeplant. Ohne Stunden zählt eine Aufgabe als voller Tag.'); },
   projectMenu: id => { const i = state.projects.findIndex(p => p.id === id); menu(nameOf(state.projects[i], 'Ohne Namen'), [
-    ['pencil', 'Name und Termin bearbeiten', () => A.editProject(id)], ['image', state.projects[i].image ? 'Projektbild ändern' : 'Projektbild hinzufügen', () => A.projectImage(id)],
+    ['pencil', 'Name und Termin bearbeiten', () => A.editProject(id)], ['clock', 'Start und Arbeitszeit pro Tag', () => A.editPlan(id)], ['image', state.projects[i].image ? 'Projektbild ändern' : 'Projektbild hinzufügen', () => A.projectImage(id)],
     ...(i > 0 ? [['arrow-up', 'Nach oben', () => move(state.projects, i, -1)]] : []), ...(i < state.projects.length - 1 ? [['arrow-down', 'Nach unten', () => move(state.projects, i, 1)]] : []),
     ['trash-2', 'Projekt löschen', () => A.deleteProject(id), 'danger']]); },
   projectImage: async id => {
@@ -991,21 +1094,43 @@ const A = {
   newTask: pid => {
     if (!state.projects.length) { toast('Lege zuerst ein Projekt an.'); return A.newProject(); }
     const f = [['name', 'Name', 'text', '', 'z. B. Decke abhängen'], [['start', 'Beginn (optional)', 'date', ''], ['end', 'Ende (optional)', 'date', '']], ['hours', 'Arbeitszeit in Stunden (optional)', 'dec', '', '0']];
+    if (pid && findProject(pid).steps.length) f.push(['after', 'Abhängig von (optional)', 'select', '', [['', 'Keiner Aufgabe'], ...taskOptions(pid)]]);
     if (!pid) f.push(['pid', 'Projekt', 'select', '', state.projects.map(p => [p.id, nameOf(p, 'Ohne Namen')])]);
     form('Neue Aufgabe', f, 'Anlegen', d => {
-      const s = { id: uid(), name: d.name.trim(), hours: d.hours.trim(), status: 'open', done: false, start: '', end: '', assignee: '', category: '', prio: 'mid', tags: [], desc: '', files: [], materials: [] };
-      setDates(s, d.start, d.end); findProject(pid || d.pid).steps.push(s); filter = 'all'; commit();
+      const s = { id: uid(), name: d.name.trim(), hours: d.hours.trim(), status: 'open', done: false, auto: true, after: d.after ? [d.after] : [], start: '', end: '', assignee: '', category: '', prio: 'mid', tags: [], desc: '', files: [], materials: [] };
+      const p = findProject(pid || d.pid), had = fixDates(p, s, d.start, d.end); p.steps.push(s); filter = 'all'; commit();
+      if (had) toast('Das feste Datum gilt, die Abhängigkeit wurde nicht übernommen.');
     });
   },
-  toggleTask: id => { const { s } = findStep(id); s.done = s.status !== 'done'; s.status = s.done ? 'done' : 'open'; commit(); },
-  editDates: id => { const { s } = findStep(id); form('Zeitraum', [[['start', 'Beginn', 'date', s.start], ['end', 'Ende', 'date', s.end]]], 'Speichern', d => { setDates(s, d.start, d.end); commit(); }, s.start && ['Entfernen', () => { setDates(s); commit(); }]); },
+  toggleTask: id => { const { s } = findStep(id); setStatus(s, s.status === 'done' ? 'open' : 'done'); commit(); },
+  editDates: id => {
+    const { p, s } = findStep(id), old = s.auto ? ['', ''] : [s.start, s.end];
+    form('Zeitraum', [[['start', 'Beginn', 'date', old[0]], ['end', 'Ende (optional)', 'date', old[1]]]], 'Speichern', d => {
+      if (s.auto && !d.start && !d.end) return;
+      // Wird nur der Beginn hinter das alte Ende gelegt, wandert das Ende mit.
+      if (old[0] && d.end === old[1] && d.start > d.end) d.end = addDays(d.start, diff(...old));
+      const had = fixDates(p, s, d.start, d.end); commit(); if (had) toast('Festes Datum gesetzt, Abhängigkeit aufgelöst.');
+    }, !s.auto && [p.start ? 'Automatisch' : 'Entfernen', () => { fixDates(p, s); commit(); }],
+    s.auto && s.start ? `Automatisch geplant: ${range(s)}${range(s).endsWith('.') ? '' : '.'} Ein eigenes Datum ist fest${s.after.length ? ' und löst die Abhängigkeit auf' : ''}.` : '');
+  },
+  editAfter: id => {
+    const { p, s } = findStep(id), no = followers(p, s), list = p.steps.filter(x => !no.has(x.id));
+    if (!list.length) return toast('Alle anderen Aufgaben hängen schon von dieser ab.');
+    form('Abhängig von', list.map(x => ['a-' + x.id, nameOf(x, 'Ohne Namen'), 'tick', s.after.includes(x.id)]), 'Speichern', d => {
+      const after = list.filter(x => d['a-' + x.id]).map(x => x.id), fixed = !s.auto && after.length;
+      s.after = after; if (fixed) { s.auto = true; setDates(s); }
+      commit();
+      if (after.length && !s.start) toast('Lege im Projekt unter „Plan“ einen Starttermin fest, damit der Termin berechnet wird.');
+      else if (fixed) toast('Das feste Datum wurde entfernt, der Termin wird jetzt berechnet.');
+    }, null, `Diese Aufgabe beginnt erst, wenn die gewählten fertig sind.${s.auto ? '' : ' Das feste Datum wird dabei durch den berechneten Termin ersetzt.'}`);
+  },
   taskMenu: id => { const { p, s } = findStep(id), i = p.steps.indexOf(s); menu(nameOf(s, 'Ohne Namen'), [
     ...(i > 0 ? [['arrow-up', 'In der Liste nach oben', () => move(p.steps, i, -1)]] : []), ...(i < p.steps.length - 1 ? [['arrow-down', 'In der Liste nach unten', () => move(p.steps, i, 1)]] : []),
     ['trash-2', 'Aufgabe löschen', () => A.deleteTask(id), 'danger']]); },
   deleteTask: async id => {
     const { p, s } = findStep(id);
     if (!await ask('Aufgabe löschen?', `„${nameOf(s, 'Ohne Namen')}“ wird mit ${s.materials.length} Material-Position(en) und ${s.files.length} Anhang/Anhängen gelöscht.`, 'Löschen')) return;
-    p.steps = p.steps.filter(x => x !== s); save(); dropBlobs(stepFiles(s)); location.replace(url('projekt', p.id, 'aufgaben'));
+    p.steps = p.steps.filter(x => x !== s); p.steps.forEach(x => { x.after = x.after.filter(y => y !== id); }); save(); dropBlobs(stepFiles(s)); location.replace(url('projekt', p.id, 'aufgaben'));
   },
 
   addMat: sid => matForm(sid),
@@ -1098,8 +1223,11 @@ app.addEventListener('input', e => {
   const el = e.target, k = el.dataset.f; if (!k) return;
   const o = k === 'notes' ? findProject(el.dataset.id) : findStep(el.dataset.id).s;
   o[k] = k === 'tags' ? parseTags(el.value) : k === 'name' ? el.value.replace(/\n/g, ' ') : el.value;
-  if (k === 'status') o.done = o.status === 'done';
-  if (el.tagName === 'SELECT') commit(); else { save(); if ('grow' in el.dataset) grow(el); }
+  if (k === 'status') setStatus(o, el.value);
+  if (el.tagName === 'SELECT') commit(); else {
+    save(); if ('grow' in el.dataset) grow(el);
+    if (k === 'hours') document.getElementById('f-Zeitraum').innerHTML = period(findStep(o.id).p, o);
+  }
 });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.f === 'name') { e.preventDefault(); e.target.blur(); } });
 // Tastenkürzel am PC: N für den Plus-Knopf, 1 bis 5 für das Menü
