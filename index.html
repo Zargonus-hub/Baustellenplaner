@@ -261,6 +261,20 @@
   .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-primary); }
   .dots i.work { background: var(--color-info); } .dots i.done { background: var(--color-success); }
 
+  .times .cal button { min-height: 62px; gap: 2px; background: #243146; padding: 4px 0; }
+  .times .cal button:hover { background: var(--color-card); }
+  .times .cal b { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--color-text); }
+  .times .cal button > span:first-child { font-size: 12.5px; }
+  .times .cal .off { background: none; }
+  .times .cal .off b { color: var(--color-text-secondary); }
+  .times .cal .own { border-color: var(--color-primary-light); }
+  .times .cal .own b { color: var(--color-primary-light); }
+  .times .cal .out { opacity: .45; }
+  .load { width: 70%; height: 4px; border-radius: 2px; overflow: hidden; }
+  .load i { display: block; height: 100%; background: var(--color-primary); }
+  .load i.over { background: var(--color-danger); }
+  .legend i.key { border: 2px solid var(--color-primary-light); }
+
   .rows { padding: 4px 0; }
   .rows > * { width: 100%; min-height: 54px; padding: 8px 16px; display: flex; align-items: center; gap: 14px; text-align: left; }
   .rows > :hover { background: var(--color-card); }
@@ -481,6 +495,8 @@ function normalize(d) {
     projects: arr(d.projects).map(p => ({
       ...p, id: String(p.id || uid()), name: String(p.name || ''), notes: String(p.notes || ''),
       start: iso(p.start), dayHours: dayHoursOf(p.dayHours), days: daysOf(p.days),
+      // Abweichende Arbeitsstunden einzelner Tage, zum Beispiel { '2027-01-09': 4 }
+      dayPlan: Object.fromEntries(Object.entries(p.dayPlan && typeof p.dayPlan === 'object' ? p.dayPlan : {}).filter(([d, h]) => iso(d) && typeof h === 'number' && h >= 0 && h <= 24)),
       due: iso(p.due), image: p.image ? String(p.image) : '', files: files(p.files),
       steps: arr(p.steps).map((s, _, all) => {
         const status = STATUS[s.status] ? s.status : s.done ? 'done' : 'open';
@@ -583,11 +599,13 @@ const isLate = s => !!s.end && s.status !== 'done' && s.end < today();
 
 // ---------- Automatische Einplanung ----------
 const isWorkday = (p, d) => p.days.includes((new Date(ms(d)).getUTCDay() + 6) % 7);
+// Arbeitsstunden eines Tages: eigener Eintrag, sonst die Vorgabe für Arbeitstage
+const capacity = (p, d) => p.dayPlan[d] ?? (isWorkday(p, d) ? p.dayHours : 0);
 // Verteilt Stunden ab einem Tag auf die freie Zeit der Arbeitstage; used sind die schon belegten Stunden je Tag.
 function place(p, used, from, hours) {
   let start = '', end = from;
   for (let d = from, i = 0; i < 4000; i++, d = addDays(d, 1)) {
-    const free = isWorkday(p, d) ? p.dayHours - (used[d] || 0) : 0;
+    const free = capacity(p, d) - (used[d] || 0);
     if (free < .001) continue;
     const h = Math.min(free, hours);
     used[d] = (used[d] || 0) + h; hours -= h; start ||= d; end = d;
@@ -599,10 +617,11 @@ function place(p, used, from, hours) {
 function reserve(p, used, s) {
   let hours = num(s.hours);
   for (let d = s.start; hours > 0; d = addDays(d, 1)) {
-    const last = d >= s.end, h = last ? hours : isWorkday(p, d) ? Math.min(hours, p.dayHours) : 0;
+    const last = d >= s.end, h = last ? hours : Math.min(hours, capacity(p, d));
     used[d] = (used[d] || 0) + h; hours -= h;
   }
 }
+// Gibt die belegten Stunden je Tag zurück.
 // Füllt den Kalender eines Projekts: feste Termine zuerst, dann laufende und offene Aufgaben in Listenreihenfolge nach ihren Vorgängern.
 // Offene Aufgaben liegen nie in der Vergangenheit, Verzögerungen schieben deshalb alles Folgende weiter.
 function plan(p) {
@@ -615,7 +634,7 @@ function plan(p) {
   }
   for (const s of running) {
     s.end = place(p, used, s.start, hoursOf(s)).end;
-    if (s.end < t) { s.end = t; used[t] = Math.max(used[t] || 0, p.dayHours); }
+    if (s.end < t) { s.end = t; used[t] = Math.max(used[t] || 0, capacity(p, t)); }
   }
   while (todo.length) {
     const i = Math.max(0, todo.findIndex(s => !todo.some(x => s.after.includes(x.id)))), [s] = todo.splice(i, 1);
@@ -627,6 +646,7 @@ function plan(p) {
     const from = [p.start, t, ...dated.map(x => x.status !== 'done' && !num(x.hours) ? addDays(x.end, 1) : x.end)].reduce((a, b) => a > b ? a : b);
     Object.assign(s, place(p, used, from, hoursOf(s)));
   }
+  return used;
 }
 // Ein eingetragenes Datum ist fest und löst die Abhängigkeit auf, ohne Datum wird wieder automatisch geplant.
 function fixDates(p, s, a, b) {
@@ -828,7 +848,7 @@ function viewProject(p, tab) {
   }
   if (tab === 'plan') {
     const chip = (k, l) => `<button data-act="planView" data-id="${k}" aria-pressed="${planView === k}">${l}</button>`;
-    return head + planCard(p) + `<div class="chips">${chip('ablauf', 'Ablauf')}${chip('stunden', 'Bauzeitenplan')}${chip('kalender', 'Kalenderplan')}</div>` + (planView === 'ablauf' ? flow(p) : planView === 'stunden' ? hourPlan(projectTasks(p), false) : gantt(projectTasks(p), false)) + addTask;
+    return head + planCard(p) + `<div class="chips">${chip('ablauf', 'Ablauf')}${chip('stunden', 'Bauzeitenplan')}${chip('kalender', 'Kalenderplan')}${chip('zeiten', 'Arbeitszeiten')}</div>` + (planView === 'ablauf' ? flow(p) : planView === 'zeiten' ? workTimes(p) : planView === 'stunden' ? hourPlan(projectTasks(p), false) : gantt(projectTasks(p), false)) + addTask;
   }
   if (tab === 'material') {
     const groups = ordered(p).filter(s => s.materials.length);
@@ -932,12 +952,26 @@ function viewSchedule(tab) {
       return `<button data-act="calDay" data-id="${d}" aria-pressed="${d === calDay}" class="${d.slice(0, 7) !== calMonth ? 'out' : ''} ${d === today() ? 'now' : ''}" aria-label="${fmt(d, { day: 'numeric', month: 'long' })}, ${l.length} Aufgaben">${+d.slice(8)}<span class="dots">${l.slice(0, 4).map(x => `<i class="${x.s.status}"></i>`).join('')}</span><span class="names">${l.slice(0, l.length > 3 ? 2 : 3).map(x => `<span class="${x.s.status}">${nameOf(x.s, 'Ohne Namen')}</span>`).join('')}${l.length > 3 ? `<span class="rest">+ ${l.length - 2} weitere</span>` : ''}</span></button>`;
     }).join('');
     const l = on(calDay);
-    return head + `<div class="halves"><div class="card"><div class="cal-h"><button class="ib" data-act="calMove" data-id="-1" aria-label="Voriger Monat">${icon('chevron-left')}</button><h2>${fmt(first, { month: 'long', year: 'numeric' })}</h2><button class="ib" data-act="calMove" data-id="1" aria-label="Nächster Monat">${icon('chevron-right')}</button></div>
+    return head + `<div class="halves"><div class="card">${monthHead(first)}
       <div class="cal">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<small>${x}</small>`).join('')}${cells}</div></div>
       <div class="side"><div class="group">${fmt(calDay, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
       <div class="stack cols">${l.map(x => taskCard(x, true)).join('')}</div>${l.length ? '' : '<p class="muted">Keine Aufgaben an diesem Tag.</p>'}</div></div>` + plus;
   }
   return head + (tab === 'bauzeitenplan' ? hourPlan(all, true) : gantt(all, true)) + plus;
+}
+const monthHead = first => `<div class="cal-h"><button class="ib" data-act="calMove" data-id="-1" aria-label="Voriger Monat">${icon('chevron-left')}</button><h2>${fmt(first, { month: 'long', year: 'numeric' })}</h2><button class="ib" data-act="calMove" data-id="1" aria-label="Nächster Monat">${icon('chevron-right')}</button></div>`;
+// Monatskalender mit den Arbeitsstunden je Tag, der Balken zeigt den verplanten Anteil
+function workTimes(p) {
+  const used = plan(p), first = calMonth + '-01', from = monday(first), n = Math.ceil(diff(from, addDays(first, 32).slice(0, 7) + '-01') / 7) * 7;
+  let sum = 0, busy = 0;
+  const cells = Array.from({ length: n }, (_, i) => {
+    const d = addDays(from, i), h = capacity(p, d), u = used[d] || 0, own = d in p.dayPlan, out = d.slice(0, 7) !== calMonth;
+    if (!out) { sum += h; busy += u; }
+    return `<button data-act="editDay" data-id="${esc(p.id)}|${d}" class="${out ? 'out' : ''} ${d === today() ? 'now' : ''} ${own ? 'own' : ''} ${h ? '' : 'off'}" aria-label="${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${h ? fmtH(h) : 'frei'}${u ? `, ${fmtH(u)} verplant` : ''}${own ? ', eigener Eintrag' : ''}"><span>${+d.slice(8)}</span><b>${h ? dec.format(h) + ' h' : own ? 'frei' : '–'}</b><span class="load"><i class="${u > h + .001 ? 'over' : ''}" style="width:${h ? Math.min(100, u / h * 100) : u ? 100 : 0}%"></i></span></button>`;
+  }).join('');
+  return `<div class="card times">${monthHead(first)}<div class="cal">${WEEKDAYS.map(x => `<small>${x}</small>`).join('')}${cells}</div></div>
+    <div class="legend"><span><i class="key"></i>Eigener Eintrag</span><span class="muted">${fmtH(sum)} im Monat, davon ${fmtH(busy)} verplant</span></div>
+    <p class="hint">Tippe auf einen Tag, um seine Arbeitsstunden zu ändern. Ohne Eintrag gilt die Vorgabe: ${fmtH(p.dayHours)}, ${daysText(p)}. Der Balken zeigt, wie viel davon verplant ist.</p>`;
 }
 // Alle Aufgaben eines Projekts untereinander in der Reihenfolge der Ausführung
 function flow(p) {
@@ -1226,6 +1260,19 @@ const A = {
   back: id => visited > 0 ? (visited--, history.back()) : location.replace(id),
   filter: id => { filter = id; render(); },
   matFilter: id => { matFilter = id; render(); },
+  editDay: key => {
+    const [id, day] = key.split('|'), p = findProject(id), own = day in p.dayPlan;
+    form(`Arbeitszeit ab ${fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}`, [['h', 'Stunden an diesem Tag', 'dec', dec.format(capacity(p, day)), '0'], ['to', 'Gilt bis (optional)', 'date', '']], 'Speichern', d => {
+      const h = num(d.h), empty = !d.h.trim(), to = d.to || day, n = diff(day, to) + 1;
+      if (!empty && !(/^\d+([.,]\d+)?$/.test(d.h.trim()) && h <= 24)) return toast('Nicht gespeichert: Die Stunden müssen zwischen 0 und 24 liegen.');
+      if (n < 1 || n > 366) return toast('Nicht gespeichert: Das Ende muss nach dem Beginn und höchstens ein Jahr später liegen.');
+      for (let i = 0; i < n; i++) {
+        const x = addDays(day, i);
+        if (empty) delete p.dayPlan[x]; else if (n === 1 || isWorkday(p, x)) p.dayPlan[x] = h;
+      }
+      commit();
+    }, own && ['Vorgabe', () => { delete p.dayPlan[day]; commit(); }], 'Mit 0 ist der Tag frei. Ein Zeitraum, zum Beispiel Urlaub, gilt nur für deine üblichen Arbeitstage. Ein leeres Stundenfeld stellt die Vorgabe wieder her.');
+  },
   grip: () => toast('Halte den Griff und ziehe die Aufgabe nach oben oder unten.'),
   planView: id => { planView = id; render(); },
   calDay: id => { calDay = id; if (id.slice(0, 7) !== calMonth) calMonth = id.slice(0, 7); render(); },
@@ -1234,7 +1281,7 @@ const A = {
   addMenu: () => menu('Hinzufügen', [['house', 'Neues Projekt', () => A.newProject()], ['list-checks', 'Neue Aufgabe', () => A.newTask('')], ...(allTasks().length ? [['package', 'Neues Material', () => A.newMat('')]] : [])]),
 
   newProject: () => form('Neues Projekt', [['name', 'Name', 'text', '', 'z. B. Bad sanieren'], [['start', 'Start (optional)', 'date', ''], ['due', 'Fertig bis (optional)', 'date', '']], ['dayHours', 'Maximale Arbeitszeit pro Tag in Stunden', 'dec', dec.format(PLAN.dayHours)]], 'Anlegen', d => {
-    const p = { id: uid(), name: d.name.trim(), notes: '', start: d.start, dayHours: dayHoursOf(d.dayHours), days: [...PLAN.days], due: d.due, image: '', files: [], steps: [] };
+    const p = { id: uid(), name: d.name.trim(), notes: '', start: d.start, dayHours: dayHoursOf(d.dayHours), days: [...PLAN.days], dayPlan: {}, due: d.due, image: '', files: [], steps: [] };
     state.projects.push(p); save(); location.hash = url('projekt', p.id, 'aufgaben');
   }),
   editProject: id => { const p = findProject(id); form('Projekt bearbeiten', [['name', 'Name', 'text', p.name], ['due', 'Fertig bis (optional)', 'date', p.due]], 'Speichern', d => { p.name = d.name.trim(); p.due = d.due; commit(); }); },
@@ -1244,7 +1291,7 @@ const A = {
     if (!(h > 0 && h <= 24)) return toast('Nicht gespeichert: Die Arbeitszeit pro Tag muss zwischen 0 und 24 Stunden liegen.');
     if (!days.length) return toast('Nicht gespeichert: Wähle mindestens einen Arbeitstag.');
     Object.assign(p, { start: d.start, dayHours: h, days }); commit();
-  }, null, 'Aufgaben ohne festes Datum werden ab dem Starttermin nacheinander eingeplant, Vorgänger zuerst. Die Reihenfolge änderst du im Menü der Aufgabe. Ohne Stunden zählt eine Aufgabe als voller Tag.'); },
+  }, null, 'Aufgaben ohne festes Datum werden ab dem Starttermin nacheinander eingeplant, Vorgänger zuerst. Die Reihenfolge änderst du im Menü der Aufgabe. Ohne Stunden zählt eine Aufgabe als voller Tag. Einzelne Tage änderst du unter „Plan“, „Arbeitszeiten“.'); },
   projectMenu: id => { const i = state.projects.findIndex(p => p.id === id); menu(nameOf(state.projects[i], 'Ohne Namen'), [
     ['pencil', 'Name und Termin bearbeiten', () => A.editProject(id)], ['clock', 'Start und Arbeitszeit pro Tag', () => A.editPlan(id)], ['image', state.projects[i].image ? 'Projektbild ändern' : 'Projektbild hinzufügen', () => A.projectImage(id)],
     ...(i > 0 ? [['arrow-up', 'Nach oben', () => move(state.projects, i, -1)]] : []), ...(i < state.projects.length - 1 ? [['arrow-down', 'Nach unten', () => move(state.projects, i, 1)]] : []),
