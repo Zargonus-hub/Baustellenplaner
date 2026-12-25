@@ -304,7 +304,9 @@
     .g-name { width: 180px; }
     .g-head .m b { left: 192px; }
     .cal button { min-height: 62px; }
-    /* Neben der Seitenleiste ist Platz für die Beschriftung des Knopfs */
+  }
+  /* Neben der Seitenleiste ist Platz für die Beschriftung des Knopfs, außer am quer gehaltenen Handy */
+  @media (min-width: 900px) and (min-height: 500px) {
     .fab { width: auto; height: 52px; padding: 0 22px 0 18px; border-radius: 26px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
     .fab::after { content: attr(aria-label); }
   }
