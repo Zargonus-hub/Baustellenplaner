@@ -36,7 +36,8 @@
   main { max-width: 1080px; margin: 0 auto; padding: 0 16px calc(var(--nav-h) + 96px + env(safe-area-inset-bottom)); }
   nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; background: var(--color-background); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   nav .brand { display: none; }
-  nav a { flex: 1; min-width: 0; height: var(--nav-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; }
+  nav a { flex: 1 1 auto; min-width: 0; height: var(--nav-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; line-height: 1.2; text-align: center; overflow-wrap: normal; }
+  @media (max-width: 899.98px) { nav a { width: min-content; justify-content: flex-start; padding-top: 9px; } }
   nav a[aria-current] { color: var(--color-primary); font-weight: 600; }
   .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; }
   .brand .i { width: 30px; height: 30px; color: var(--color-primary); }
@@ -201,9 +202,17 @@
   .g-head .d { width: var(--d); height: 30px; display: grid; place-items: center; font-size: 12.5px; }
   .g-head .d.we { color: var(--color-text-secondary); }
   .g-head .d.now { background: var(--color-primary); border-radius: 50%; font-weight: 600; width: 26px; height: 26px; margin: 2px calc((var(--d) - 26px) / 2); position: relative; z-index: 3; }
-  .g-bar { position: absolute; top: 12px; height: 26px; border-radius: 5px; background: var(--color-primary); }
+  .g-bar { position: absolute; z-index: 1; top: 12px; height: 26px; border-radius: 5px; background: var(--color-primary); }
   .g-bar.work { background: var(--color-info); } .g-bar.done { background: var(--color-success); }
   .g-now { position: absolute; top: 90px; bottom: 0; width: 2px; background: var(--color-primary); z-index: 2; pointer-events: none; }
+  .g-group { background: #243146; }
+  .g-group .g-name { width: auto; max-width: 320px; gap: 6px; border: 0; background: none; font-size: 13px; color: #CBD5E1; }
+  .g-dep .g-name { box-shadow: inset 4px 0 var(--color-primary-light); }
+  .g-arrows { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
+  .g-arrows path { fill: none; stroke: var(--color-text); stroke-width: 1.8; stroke-linejoin: round; }
+  .g-arrows .halo { stroke: var(--color-background); stroke-width: 4.5; }
+  .g-arrows .tip { fill: var(--color-text); stroke: var(--color-background); stroke-width: 1; }
+  .legend .i { vertical-align: -3px; margin-right: 6px; }
   .g-proj .g-name { width: auto; max-width: 320px; border: 0; background: none; font-weight: 600; padding-block: 9px; }
   .g-proj { background: #18212F; }
   .planbox { margin-bottom: 14px; }
@@ -253,6 +262,9 @@
   dialog .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
   dialog .tick input { width: 22px; height: 22px; accent-color: var(--color-success); }
   dialog .week .tick { flex-direction: column; justify-content: center; gap: 4px; font-size: 14px; }
+  dialog fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  dialog legend { padding: 0; margin-bottom: 5px; font-size: 14px; }
+  .after > div { max-height: 190px; overflow-y: auto; background: var(--color-card); border-radius: var(--radius-button); padding: 2px 12px; }
   dialog form > p { font-size: 14px; }
   dialog .acts { display: flex; gap: 10px; margin-top: 6px; padding: 10px 0 calc(18px + env(safe-area-inset-bottom)); background: var(--color-surface); }
   @media (min-height: 300px) { dialog .acts { position: sticky; bottom: 0; } }
@@ -387,6 +399,7 @@
 <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" /></symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></symbol>
 <symbol id="i-link-2" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2" /> <path d="M15 7h2a5 5 0 1 1 0 10h-2" /> <line x1="8" x2="16" y1="12" y2="12" /></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5" /> <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></symbol>
 <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></symbol>
@@ -417,7 +430,7 @@
 <g fill="none" stroke="#AEB9C8" stroke-width="1.7"><path d="M208 186V62M238 186V62M272 186V62M317 186V62M351 186V62M382 186V62"/><path stroke-width="1" d="M204 74h182M204 114h182M204 153h182M208 141l30-39M317 141l34-39M351 182l31-36M238 182l-30-36"/></g>
 <path fill="#A8713F" d="M202 84h186v3.500H202zM202 124h186v3.500H202zM202 163h186v3.500H202z"/>
 <path fill="url(#fadeL)" d="M0 0h400v200H0z"/><path fill="url(#fadeB)" d="M0 0h400v200H0z"/></svg></template>
-<nav aria-label="Hauptmenü"><div class="brand"><svg class="i" aria-hidden="true"><use href="#i-hard-hat"/></svg>BaustellenPlaner</div><a href="#/start" data-nav="start"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg>Start</a><a href="#/projekte" data-nav="projekte"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Projekte</a><a href="#/aufgaben" data-nav="aufgaben"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg>Aufgaben</a><a href="#/kalender" data-nav="kalender"><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg>Kalender</a><a href="#/mehr" data-nav="mehr"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg>Mehr</a></nav>
+<nav aria-label="Hauptmenü"><div class="brand"><svg class="i" aria-hidden="true"><use href="#i-hard-hat"/></svg>BaustellenPlaner</div><a href="#/start" data-nav="start"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg>Start</a><a href="#/projekte" data-nav="projekte"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Projekte</a><a href="#/aufgaben" data-nav="aufgaben"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg>Alle Aufgaben</a><a href="#/materialien" data-nav="materialien"><svg class="i" aria-hidden="true"><use href="#i-package"/></svg>Alle Materialien</a><a href="#/kalender" data-nav="kalender"><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg>Kalender</a><a href="#/mehr" data-nav="mehr"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg>Mehr</a></nav>
 <main id="app"></main>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
@@ -651,7 +664,7 @@ const sortedTasks = () => state.projects.flatMap(projectTasks).sort(byDate);
 
 // ---------- Zustand der Oberfläche ----------
 let state = load();
-let filter = 'all', planView = 'ablauf', shopFilter = 'all', calMonth = today().slice(0, 7), calDay = today();
+let filter = 'all', planView = 'ablauf', matFilter = 'all', shopFilter = 'all', calMonth = today().slice(0, 7), calDay = today();
 let route = [], lastHash = null, visited = 0;
 const app = document.getElementById('app');
 const wide = matchMedia('(min-width: 1400px)');
@@ -815,6 +828,18 @@ function viewTask({ p, s }) {
       <div class="lbl">${icon('paperclip')}<h2>Anhänge (${s.files.length})</h2></div>${fileGrid(s.files, 'addTaskFile', s.id)}</div>
     </div>`;
 }
+// Sämtliches Material aller Projekte, auch schon eingekauftes
+function viewAllMaterial() {
+  const all = sortedTasks().flatMap(x => x.s.materials.map(m => ({ ...x, m }))), c = calc(allTasks().map(x => x.s));
+  const is = { all: () => true, open: x => !x.m.bought, bought: x => x.m.bought }, shown = all.filter(is[matFilter]);
+  const where = ({ s, m }) => nameOf(s, 'Ohne Namen') + (findShop(m.shop) ? ' · ' + shopTitle(m.shop) : '');
+  return rootTop('Alle Materialien') + `<div class="card rows"><a href="#/material">${icon('shopping-cart')}<span>Einkaufsliste<small>${c.matOpen} einzukaufen, sortiert nach Laden</small></span></a></div>`
+    + (all.length ? `<div class="card money"><div><span class="muted">Offene Kosten</span><b class="big num">${eur.format(c.open)}</b></div><div><span class="muted">Eingekauft</span><b class="num">${eur.format(c.bought)}</b></div></div>
+      <div class="chips">${[['all', 'Alle'], ['open', 'Offen'], ['bought', 'Eingekauft']].map(([k, l]) => `<button data-act="matFilter" data-id="${k}" aria-pressed="${matFilter === k}">${l} (${all.filter(is[k]).length})</button>`).join('')}</div>
+      <div class="lists">${state.projects.map(p => { const l = shown.filter(x => x.p === p); return l.length ? `<div><div class="group"><a href="${url('projekt', p.id, 'material')}">${nameOf(p, 'Ohne Namen')}</a><span class="num">${eur.format(l.reduce((a, x) => a + matTotal(x.m), 0))}</span></div><div class="card mats">${l.map(x => matRow(x.m, where(x))).join('')}</div></div>` : ''; }).join('')}</div>
+      ${shown.length ? '' : empty('package', matFilter === 'open' ? 'Es ist kein Material offen.' : 'Noch nichts eingekauft.')}` : '<div style="height:12px"></div>' + empty('package', allTasks().length ? 'Noch kein Material.' : 'Material gehört zu einer Aufgabe. Lege zuerst eine Aufgabe an.'))
+    + (allTasks().length ? fab('newMat', '', 'Neues Material') : '');
+}
 // Offenes Material eines Ladens; '' steht für Material ohne Laden.
 const shopList = id => allMats().filter(x => !x.m.bought && x.m.shop === id);
 const shopTitle = id => id ? nameOf(findShop(id), 'Ohne Namen') : 'Ohne Laden';
@@ -877,6 +902,31 @@ function flow(p) {
       ${s.after.length ? `<span class="date muted">${icon('link-2', 's')}<span>nach ${afterNames(p, s)}</span></span>` : ''}</div>
     ${check('toggleTask', s.id, s.status === 'done', 'Erledigt')}</li>`).join('')}</ol>`;
 }
+// Zusammenhängende Aufgaben eines Projekts, als Mengen von Ids
+function chains(p) {
+  let sets = p.steps.map(s => new Set([s.id]));
+  for (const s of p.steps) {
+    const hit = sets.filter(c => [s.id, ...s.after].some(id => c.has(id)));
+    if (hit.length > 1) sets = [...sets.filter(c => !hit.includes(c)), new Set(hit.flatMap(c => [...c]))];
+  }
+  return sets;
+}
+// Zeichnet die Pfeile vom Vorgänger zur abhängigen Aufgabe hinter den fertigen Balken.
+function drawArrows(g) {
+  const box = g.querySelector('.g-in'), o = box.getBoundingClientRect(), bars = new Map([...g.querySelectorAll('.g-bar')].map(b => [b.dataset.sid, b]));
+  const pos = b => { const r = b.getBoundingClientRect(); return { l: r.left - o.left, r: r.right - o.left, t: r.top - o.top, b: r.bottom - o.top }; };
+  let d = '', tips = '';
+  for (const bar of bars.values()) for (const id of JSON.parse(bar.dataset.after)) {
+    if (!bars.has(id)) continue;
+    const a = pos(bars.get(id)), z = pos(bar), x = z.l + Math.min(11, (z.r - z.l) / 2), down = z.t > a.t, y = down ? z.t : z.b, s = down ? -1 : 1;
+    // Liegt der Beginn unter dem Vorgänger, geht der Pfeil gerade nach unten, sonst seitlich aus dem Balken heraus.
+    if (x > a.r) d += `M${a.r} ${(a.t + a.b) / 2}H${x}V${y + s * 5}`;
+    else if (x >= a.l) d += `M${x} ${down ? a.b : a.t}V${y + s * 5}`;
+    else d += `M${a.l} ${(a.t + a.b) / 2}H${x}V${y + s * 5}`;
+    tips += `M${x} ${y}l-5 ${s * 8}h10z`;
+  }
+  if (d) box.insertAdjacentHTML('beforeend', `<svg class="g-arrows" width="${o.width}" height="${o.height}" aria-hidden="true"><path class="halo" d="${d}"/><path d="${d}"/><path class="tip" d="${tips}"/></svg>`);
+}
 function gantt(list, grouped) {
   const dated = list.filter(x => x.s.start), none = list.filter(x => !x.s.start && x.s.status !== 'done');
   const undated = none.length ? `<div class="group">Ohne Termin</div><div class="stack cols">${none.map(x => taskCard(x, grouped)).join('')}</div>` : '';
@@ -892,19 +942,26 @@ function gantt(list, grouped) {
     const w = monday(d); if (weeks.at(-1)?.k === w) weeks.at(-1).n++; else weeks.push({ k: w, n: 1 });
   }
   const row = (cls, name, inner) => `<div class="g-row ${cls}"><div class="g-name">${name}</div><div class="g-days" style="width:${n * D}px">${inner}</div></div>`;
-  const line = ({ s }) => {
+  const line = ({ s }, cls) => {
     const a = Math.max(0, diff(from, s.start)), b = Math.min(n - 1, diff(from, s.end));
-    return row('g-line', `<a href="${url('aufgabe', s.id)}"><span>${nameOf(s, 'Ohne Namen')}</span></a>`, a <= b ? `<a class="g-bar ${s.status}" href="${url('aufgabe', s.id)}" style="left:${a * D + 1}px;width:${(b - a + 1) * D - 2}px" title="${nameOf(s, 'Ohne Namen')}: ${range(s)}" aria-label="${nameOf(s, 'Ohne Namen')}, ${range(s)}, ${STATUS[s.status]}"></a>` : '');
+    return row('g-line ' + cls, `<a href="${url('aufgabe', s.id)}"><span>${nameOf(s, 'Ohne Namen')}</span></a>`, a <= b ? `<a class="g-bar ${s.status}" data-sid="${esc(s.id)}" data-after="${esc(JSON.stringify(s.after))}" href="${url('aufgabe', s.id)}" style="left:${a * D + 1}px;width:${(b - a + 1) * D - 2}px" title="${nameOf(s, 'Ohne Namen')}: ${range(s)}" aria-label="${nameOf(s, 'Ohne Namen')}, ${range(s)}, ${STATUS[s.status]}"></a>` : '');
   };
-  const body = grouped
-    ? state.projects.map(p => { const l = dated.filter(x => x.p === p); return l.length ? `<div class="g-row g-line g-proj"><div class="g-name">${nameOf(p, 'Ohne Namen')}</div></div>${l.map(line).join('')}` : ''; }).join('')
-    : dated.map(line).join('');
+  // Voneinander abhängige Aufgaben stehen als Gruppe zusammen, danach folgen die einzelnen.
+  const rows = p => {
+    const l = dated.filter(x => x.p === p), sets = chains(p).map(c => l.filter(x => c.has(x.s.id))).filter(c => c.length);
+    const groups = l.map(x => sets.find(c => c[0] === x)).filter(c => c?.length > 1), single = sets.filter(c => c.length === 1).flat();
+    const head = t => `<div class="g-row g-line g-group"><div class="g-name">${t}</div></div>`;
+    return groups.map((c, i) => head(`${icon('link-2', 's')}Gruppe ${i + 1}: ${c.length} Aufgaben`) + c.map(x => line(x, 'g-dep')).join('')).join('')
+      + (groups.length && single.length ? head('Ohne Abhängigkeit') : '') + l.filter(x => single.includes(x)).map(x => line(x, '')).join('');
+  };
+  const body = state.projects.filter(p => dated.some(x => x.p === p))
+    .map(p => (grouped ? `<div class="g-row g-line g-proj"><div class="g-name">${nameOf(p, 'Ohne Namen')}</div></div>` : '') + rows(p)).join('');
   return `<div class="gantt" tabindex="0" role="region" aria-label="Bauzeitenplan" style="--d:${D}px" data-left="${(diff(from, t) - 3) * D}"><div class="g-in">
       ${row('g-head', '', months.map(m => `<span class="m" style="width:${m.n * D}px">${m.n > 6 ? `<b>${fmt(m.k + '-01', { month: 'long', year: 'numeric' })}</b>` : ''}</span>`).join(''))}
       ${row('g-head', '', weeks.map(w => `<span class="w" style="width:${w.n * D}px">KW ${week(w.k)}</span>`).join(''))}
       ${row('g-head', '', days.map((d, i) => `<span class="d ${i % 7 > 4 ? 'we' : ''} ${d === t ? 'now' : ''}">${+d.slice(8)}</span>`).join(''))}
       ${body}<div class="g-now" data-x="${diff(from, t) * D + D / 2 - 1}"></div></div></div>
-    <div class="legend"><span><i style="background:var(--color-primary)"></i>Geplant</span><span><i style="background:var(--color-info)"></i>In Arbeit</span><span><i style="background:var(--color-success)"></i>Erledigt</span>
+    <div class="legend"><span><i style="background:var(--color-primary)"></i>Geplant</span><span><i style="background:var(--color-info)"></i>In Arbeit</span><span><i style="background:var(--color-success)"></i>Erledigt</span>${dated.some(x => x.s.after.length) ? `<span>${icon('arrow-right', 's')} Abhängigkeit</span>` : ''}
       <button class="ib" data-act="ganttToday" aria-label="Zu heute springen">${icon('locate-fixed')}</button></div>${undated}`;
 }
 function viewMore() {
@@ -918,7 +975,7 @@ function viewMore() {
       ${r('importData', 'upload', 'Import', 'Gesicherte Datei laden')}
       ${r('print', 'printer', 'Projekte drucken', 'Übersicht aller Projekte mit Kosten')}</div>
     <p class="hint">Offene Kosten enthalten nur Material, das noch nicht als eingekauft markiert ist. Alle Daten und Anhänge liegen nur in diesem Browser. Mit Export und Import überträgst du sie auf ein anderes Gerät.</p>
-    <p class="hint keys">Tastenkürzel: N legt etwas Neues an, 1 bis 5 wechseln zwischen den Menüpunkten, Esc schließt ein Fenster.</p></div>`;
+    <p class="hint keys">Tastenkürzel: N legt etwas Neues an, 1 bis 6 wechseln zwischen den Menüpunkten, Esc schließt ein Fenster.</p></div>`;
 }
 
 // ---------- Darstellung ----------
@@ -933,10 +990,11 @@ function render() {
   if (p) { html = viewProject(p, tab || 'aufgaben'); nav = 'projekte'; }
   else if (t) { html = viewTask(t); nav = 'aufgaben'; }
   else if (v === 'projekte') html = viewProjects();
-  else if (v === 'aufgaben') html = rootTop('Aufgaben') + taskList(sortedTasks(), true, '') + fab('newTask', '', 'Neue Aufgabe');
+  else if (v === 'aufgaben') html = rootTop('Alle Aufgaben') + taskList(sortedTasks(), true, '') + fab('newTask', '', 'Neue Aufgabe');
   else if (v === 'kalender') html = viewSchedule(id || 'bauzeitenplan');
-  else if (v === 'material') { html = viewMaterial(); nav = 'mehr'; }
-  else if (v === 'laeden') { html = viewShops(); nav = 'mehr'; }
+  else if (v === 'materialien') html = viewAllMaterial();
+  else if (v === 'material') { html = viewMaterial(); nav = 'materialien'; }
+  else if (v === 'laeden') { html = viewShops(); nav = 'materialien'; }
   else if (v === 'mehr') html = viewMore();
   else { html = viewStart(); nav = 'start'; }
   app.innerHTML = html;
@@ -946,7 +1004,7 @@ function render() {
   const g = app.querySelector('.gantt');
   if (g) {
     const now = g.querySelector('.g-now'); now.style.left = g.querySelector('.g-name').offsetWidth + +now.dataset.x + 'px';
-    g.scrollLeft = gx ?? g.dataset.left;
+    drawArrows(g); g.scrollLeft = gx ?? g.dataset.left;
   }
   const ch = app.querySelector('.chips'); if (ch) ch.scrollLeft = cx;
   if (fresh) { scrollTo(0, 0); lastHash = hash; }
@@ -1087,6 +1145,7 @@ if (vv && matchMedia('(pointer: coarse)').matches) {
 const A = {
   back: id => visited > 0 ? (visited--, history.back()) : location.replace(id),
   filter: id => { filter = id; render(); },
+  matFilter: id => { matFilter = id; render(); },
   planView: id => { planView = id; render(); },
   calDay: id => { calDay = id; if (id.slice(0, 7) !== calMonth) calMonth = id.slice(0, 7); render(); },
   calMove: n => { calMonth = (+n > 0 ? addDays(calMonth + '-01', 32) : addDays(calMonth + '-01', -1)).slice(0, 7); calDay = calMonth === today().slice(0, 7) ? today() : calMonth + '-01'; render(); },
@@ -1124,13 +1183,22 @@ const A = {
   newTask: pid => {
     if (!state.projects.length) { toast('Lege zuerst ein Projekt an.'); return A.newProject(); }
     const f = [['name', 'Name', 'text', '', 'z. B. Decke abhängen'], [['start', 'Beginn (optional)', 'date', ''], ['end', 'Ende (optional)', 'date', '']], ['hours', 'Arbeitszeit in Stunden (optional)', 'dec', '', '0']];
-    if (pid && findProject(pid).steps.length) f.push(['after', 'Abhängig von (optional)', 'select', '', [['', 'Keiner Aufgabe'], ...taskOptions(pid)]]);
     if (!pid) f.push(['pid', 'Projekt', 'select', '', state.projects.map(p => [p.id, nameOf(p, 'Ohne Namen')])]);
     form('Neue Aufgabe', f, 'Anlegen', d => {
-      const s = { id: uid(), name: d.name.trim(), hours: d.hours.trim(), status: 'open', done: false, auto: true, after: d.after ? [d.after] : [], start: '', end: '', assignee: '', category: '', prio: 'mid', tags: [], desc: '', files: [], materials: [] };
-      const p = findProject(pid || d.pid), had = fixDates(p, s, d.start, d.end); p.steps.push(s); filter = 'all'; commit();
+      const s = { id: uid(), name: d.name.trim(), hours: d.hours.trim(), status: 'open', done: false, auto: true, after: [], start: '', end: '', assignee: '', category: '', prio: 'mid', tags: [], desc: '', files: [], materials: [] };
+      const p = findProject(pid || d.pid);
+      s.after = p.steps.filter(x => d['a-' + x.id]).map(x => x.id);
+      const had = fixDates(p, s, d.start, d.end); p.steps.push(s); filter = 'all'; commit();
       if (had) toast('Das feste Datum gilt, die Abhängigkeit wurde nicht übernommen.');
+      else if (s.after.length && !s.start) toast('Lege im Projekt unter „Plan“ einen Starttermin fest, damit der Termin berechnet wird.');
     });
+    // Zur Auswahl stehen die Aufgaben des gewählten Projekts.
+    const sel = dlg.querySelector('[name=pid]'), sync = () => {
+      dlg.querySelector('.after')?.remove();
+      const l = ordered(findProject(pid || sel.value)); if (!l.length) return;
+      dlg.querySelector('.acts').insertAdjacentHTML('beforebegin', `<fieldset class="after"><legend>Abhängig von (optional)</legend><div>${l.map(x => `<label class="tick"><input type="checkbox" name="a-${esc(x.id)}">${nameOf(x, 'Ohne Namen')}</label>`).join('')}</div></fieldset>`);
+    };
+    sel?.addEventListener('change', sync); sync();
   },
   toggleTask: id => { const { s } = findStep(id); setStatus(s, s.status === 'done' ? 'open' : 'done'); commit(); },
   editDates: id => {
@@ -1266,10 +1334,10 @@ app.addEventListener('input', e => {
   }
 });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.f === 'name') { e.preventDefault(); e.target.blur(); } });
-// Tastenkürzel am PC: N für den Plus-Knopf, 1 bis 5 für das Menü
+// Tastenkürzel am PC: N für den Plus-Knopf, 1 bis 6 für das Menü
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || dlg.open || e.target.matches('input, select, textarea')) return;
-  const el = e.key.toLowerCase() === 'n' ? app.querySelector('.fab') : /^[1-5]$/.test(e.key) ? document.querySelectorAll('nav a')[e.key - 1] : null;
+  const el = e.key.toLowerCase() === 'n' ? app.querySelector('.fab') : /^[1-6]$/.test(e.key) ? document.querySelectorAll('nav a')[e.key - 1] : null;
   if (el) { e.preventDefault(); el.click(); }
 });
 wide.addEventListener('change', render);
