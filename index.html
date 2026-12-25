@@ -207,6 +207,19 @@
   .g-bar.work { background: var(--color-info); } .g-bar.done { background: var(--color-success); }
   .g-now { position: absolute; top: 90px; bottom: 0; width: 2px; background: var(--color-primary); z-index: 2; pointer-events: none; }
   .hours .g-line:not(.g-proj, .g-group) .g-days { height: 64px; }
+  @media (max-width: 899.98px) { .hours .g-row:not(.g-proj, .g-group) .g-name { width: 136px; } }
+  .hours .g-line:not(.g-proj, .g-group) .g-name { padding-left: 34px; }
+  .grip { position: absolute; left: 4px; top: 0; bottom: 0; width: 30px; display: grid; place-items: center; color: var(--color-text-secondary); cursor: grab; touch-action: none; }
+  .grip .i { width: 20px; height: 20px; }
+  .g-line.drag { position: relative; z-index: 8; background: var(--color-card); box-shadow: 0 6px 18px #000A; cursor: grabbing; }
+  .g-line.drag .g-name { background: var(--color-card); }
+  .g-line.to-top::after, .g-line.to-bottom::after { content: ""; position: absolute; z-index: 9; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--color-primary-light); }
+  .g-line.to-top, .g-line.to-bottom { position: relative; }
+  .g-line.to-top::after { top: -2px; }
+  .g-line.to-bottom::after { bottom: -2px; }
+  .g-line.no::after { background: var(--color-danger); }
+  .dragging { user-select: none; -webkit-user-select: none; }
+  .dragging .g-arrows { opacity: .25; }
   .hours .g-bar { top: 19px; border-radius: 4px; }
   .hours .g-bar.none { opacity: .6; }
   .hours .g-name small { display: block; color: var(--color-text-secondary); font-size: 12.5px; }
@@ -406,6 +419,7 @@
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
 <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></symbol>
+<symbol id="i-grip-vertical" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1" /> <circle cx="9" cy="5" r="1" /> <circle cx="9" cy="19" r="1" /> <circle cx="15" cy="12" r="1" /> <circle cx="15" cy="5" r="1" /> <circle cx="15" cy="19" r="1" /></symbol>
 <symbol id="i-link-2" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2" /> <path d="M15 7h2a5 5 0 1 1 0 10h-2" /> <line x1="8" x2="16" y1="12" y2="12" /></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5" /> <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></symbol>
 <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></symbol>
@@ -627,11 +641,37 @@ function setStatus(s, v) {
   if (s.start > t) s.start = t;
   if (s.done && s.end > t) s.end = t;
 }
+// Nur offene Aufgaben ohne festes Datum teilt der Planer frei ein.
+const isFree = s => s.auto && s.status === 'open';
+function leaders(p, s) {
+  const r = new Set(s.after);
+  for (let n = -1; n !== r.size;) { n = r.size; for (const x of p.steps) if (r.has(x.id)) x.after.forEach(id => r.add(id)); }
+  return r;
+}
 // Aufgaben, die direkt oder über andere von s abhängen und deshalb nicht Vorgänger von s sein können.
 function followers(p, s) {
   const r = new Set([s.id]);
   for (let n = 0; n !== r.size;) { n = r.size; for (const x of p.steps) if (x.after.some(id => r.has(id))) r.add(x.id); }
   return r;
+}
+// Neue Reihenfolge, wenn s vor (up) oder hinter x laufen soll. Nötige Vorgänger rücken mit vor, abhängige Aufgaben mit zurück.
+function reorder(p, s, x, up) {
+  const l = ordered(p), i = l.indexOf(s), k = l.indexOf(x), name = y => `„${y.name.trim() || 'Ohne Namen'}“`;
+  const linked = up ? leaders(p, s) : followers(p, s);
+  if (linked.has(x.id)) return { error: up ? `${name(s)} hängt von ${name(x)} ab und kann nicht davor liegen.` : `${name(x)} hängt von ${name(s)} ab und kann nicht davor liegen.` };
+  if (up ? i < k : i > k) return { error: `${name(s)} läuft schon ${up ? 'vor' : 'nach'} ${name(x)}.` };
+  const block = l.filter((y, j) => y === s || linked.has(y.id) && (up ? j > k : j < k)), rest = l.filter(y => !block.includes(y));
+  rest.splice(rest.indexOf(x) + (up ? 0 : 1), 0, ...block);
+  // Probelauf: Feste Termine und laufende Aufgaben können die gewünschte Reihenfolge verhindern.
+  const q = structuredClone({ ...p, steps: rest }); plan(q);
+  const o = ordered(q).map(y => y.id);
+  if (up !== o.indexOf(s.id) < o.indexOf(x.id)) return { error: 'Das geht hier wegen fester Termine oder laufender Aufgaben nicht.' };
+  return { steps: rest, text: `${name(s)} läuft jetzt ${up ? 'vor' : 'nach'} ${name(x)}.${block.length > 1 ? ` ${up ? 'Nötige Vorgänger' : 'Abhängige Aufgaben'} sind mitgerückt.` : ''}` };
+}
+function applyOrder(id, target, up) {
+  const { p, s } = findStep(id), res = reorder(p, s, findStep(target).s, up);
+  if (res.steps) { p.steps = res.steps; commit(); }
+  toast(res.error || res.text);
 }
 const daysText = p => p.days.length === 7 ? 'jeden Tag' : p.days.length > 2 && p.days.at(-1) - p.days[0] === p.days.length - 1 ? `${WEEKDAYS[p.days[0]]} bis ${WEEKDAYS[p.days.at(-1)]}` : p.days.map(d => WEEKDAYS[d]).join(', ');
 const planText = p => `Höchstens ${fmtH(p.dayHours)} pro Tag, ${daysText(p)}`;
@@ -935,15 +975,19 @@ function drawArrows(g) {
   }
   if (d) box.insertAdjacentHTML('beforeend', `<svg class="g-arrows" width="${o.width}" height="${o.height}" aria-hidden="true"><path class="halo" d="${d}${tips}"/><path d="${d}"/><path class="tip" d="${tips}"/></svg>`);
 }
-const planRow = (cls, name, inner, width) => `<div class="g-row ${cls}"><div class="g-name">${name}</div><div class="g-days" style="width:${width}px">${inner}</div></div>`;
-// Zeilen eines Plans: voneinander abhängige Aufgaben stehen als Gruppe zusammen, danach folgen die einzelnen.
+const planRow = (cls, name, inner, width, attrs = '') => `<div class="g-row ${cls}" ${attrs}><div class="g-name">${name}</div><div class="g-days" style="width:${width}px">${inner}</div></div>`;
+// Zeilen eines Plans: voneinander abhängige Aufgaben stehen als Gruppe zusammen. Gruppen und einzelne Aufgaben folgen nach ihrem Beginn.
 function planRows(list, grouped, line, title) {
   const head = t => `<div class="g-row g-line g-group"><div class="g-name">${t}</div></div>`;
   const rows = p => {
     const l = list.filter(x => x.p === p), sets = chains(p).map(c => l.filter(x => c.has(x.s.id))).filter(c => c.length);
-    const groups = l.map(x => sets.find(c => c[0] === x)).filter(c => c?.length > 1), single = sets.filter(c => c.length === 1).flat();
-    return groups.map((c, i) => head(`${icon('link-2', 's')}Gruppe ${i + 1}: ${c.length} Aufgaben`) + c.map(x => line(x, 'g-dep')).join('')).join('')
-      + (groups.length && single.length ? head('Ohne Abhängigkeit') : '') + l.filter(x => single.includes(x)).map(x => line(x, '')).join('');
+    const linked = sets.some(c => c.length > 1); let n = 0, single = false, h = '';
+    for (const c of l.map(x => sets.find(c => c[0] === x)).filter(Boolean)) {
+      if (c.length > 1) h += head(`${icon('link-2', 's')}Gruppe ${++n}: ${c.length} Aufgaben`);
+      else if (linked && !single) h += head('Ohne Abhängigkeit');
+      single = c.length === 1; h += c.map(x => line(x, single ? '' : 'g-dep')).join('');
+    }
+    return h;
   };
   return state.projects.filter(p => list.some(x => x.p === p))
     .map(p => (grouped ? `<div class="g-row g-line g-proj"><div class="g-name">${title(p)}</div></div>` : '') + rows(p)).join('');
@@ -958,19 +1002,20 @@ function hourPlan(list, grouped) {
     sum.set(p, h);
   }
   // Eine Stunde bleibt immer als eigene Spalte erkennbar, nur sehr lange Projekte werden enger. Kurze Projekte füllen die sichtbare Breite.
-  const room = app.clientWidth - parseFloat(getComputedStyle(app).paddingLeft) * 2 - (wide.matches ? 240 : innerWidth >= 900 ? 180 : 112);
+  const room = app.clientWidth - parseFloat(getComputedStyle(app).paddingLeft) * 2 - (wide.matches ? 240 : innerWidth >= 900 ? 180 : 136);
   const total = Math.max(...sum.values()), H = Math.max(Math.min(48, Math.floor((room - 24) / (total || 1))), total <= 120 ? 28 : total <= 300 ? 16 : Math.min(8, 5000 / total));
   const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(x => x * H >= 28) || Math.ceil(28 / H / 1000) * 1000;
   const n = Math.max(Math.ceil((total * H + 24) / (step * H)), Math.ceil(room / (step * H))), W = n * step * H;
-  const line = ({ s }, cls) => {
+  const line = ({ p, s }, cls) => {
     const h = Math.max(0, num(s.hours)), a = from.get(s.id), name = nameOf(s, 'Ohne Namen'), text = h ? `${fmtH(h)}, von Stunde ${dec.format(a)} bis ${dec.format(a + h)}` : 'ohne Stunden';
-    return planRow('g-line ' + cls, `<a href="${url('aufgabe', s.id)}"><span>${name}</span><small>${h ? fmtH(h) : 'ohne Stunden'}</small></a>`,
-      `<a class="g-bar ${s.status} ${h ? '' : 'none'}" data-sid="${esc(s.id)}" data-after="${esc(JSON.stringify(s.after))}" href="${url('aufgabe', s.id)}" style="left:${a * H}px;width:${Math.max(6, h * H)}px" title="${name}: ${text}" aria-label="${name}, ${text}, ${STATUS[s.status]}"></a>`, W);
+    return planRow('g-line ' + cls, `${isFree(s) ? `<button class="grip" data-act="grip" data-id="${esc(s.id)}" aria-label="${name} verschieben">${icon('grip-vertical')}</button>` : ''}<a href="${url('aufgabe', s.id)}"><span>${name}</span><small>${h ? fmtH(h) : 'ohne Stunden'}</small></a>`,
+      `<a class="g-bar ${s.status} ${h ? '' : 'none'}" data-sid="${esc(s.id)}" data-after="${esc(JSON.stringify(s.after))}" href="${url('aufgabe', s.id)}" style="left:${a * H}px;width:${Math.max(6, h * H)}px" title="${name}: ${text}" aria-label="${name}, ${text}, ${STATUS[s.status]}"></a>`, W, `data-task="${esc(s.id)}" data-pid="${esc(p.id)}"`);
   };
   const ticks = Array.from({ length: n }, (_, i) => `<span class="h" style="width:${step * H}px">${dec.format(i * step)}</span>`).join('');
   return `<div class="gantt hours" tabindex="0" role="region" aria-label="Bauzeitenplan in Arbeitsstunden" style="--d:${H >= 14 ? H : step * H}px" data-left="0"><div class="g-in">
       ${planRow('g-head', 'Stunden', ticks, W)}${planRows(list, grouped, line, p => `${nameOf(p, 'Ohne Namen')} · ${fmtH(sum.get(p))}`)}</div></div>
-    ${planLegend(list, grouped ? '' : `<span class="muted">Gesamt ${fmtH(total)}</span>`)}`;
+    ${planLegend(list, grouped ? '' : `<span class="muted">Gesamt ${fmtH(total)}</span>`)}
+    <p class="hint">Ziehe eine Aufgabe am Griff nach oben oder unten, um sie früher oder später einzuplanen. Aufgaben ohne Griff haben ein festes Datum, laufen schon oder sind erledigt.</p>`;
 }
 function gantt(list, grouped) {
   const dated = list.filter(x => x.s.start), none = list.filter(x => !x.s.start && x.s.status !== 'done');
@@ -1181,6 +1226,7 @@ const A = {
   back: id => visited > 0 ? (visited--, history.back()) : location.replace(id),
   filter: id => { filter = id; render(); },
   matFilter: id => { matFilter = id; render(); },
+  grip: () => toast('Halte den Griff und ziehe die Aufgabe nach oben oder unten.'),
   planView: id => { planView = id; render(); },
   calDay: id => { calDay = id; if (id.slice(0, 7) !== calMonth) calMonth = id.slice(0, 7); render(); },
   calMove: n => { calMonth = (+n > 0 ? addDays(calMonth + '-01', 32) : addDays(calMonth + '-01', -1)).slice(0, 7); calDay = calMonth === today().slice(0, 7) ? today() : calMonth + '-01'; render(); },
@@ -1260,7 +1306,7 @@ const A = {
   taskMenu: id => {
     const { p, s } = findStep(id), l = ordered(p), i = l.indexOf(s);
     // Tauschen lässt sich nur, was der Planer frei einteilt: offen, ohne festes Datum und nicht voneinander abhängig.
-    const free = x => x && x.auto && x.status === 'open', can = (a, b) => free(a) && free(b) && !b.after.includes(a.id);
+    const can = (a, b) => a && b && isFree(a) && isFree(b) && !b.after.includes(a.id);
     const swap = k => { [l[k], l[k + 1]] = [l[k + 1], l[k]]; p.steps = l; commit(); toast('Reihenfolge geändert.'); };
     menu(nameOf(s, 'Ohne Namen'), [
     ...(can(l[i - 1], s) ? [['arrow-up', 'Früher einplanen', () => swap(i - 1)]] : []), ...(can(s, l[i + 1]) ? [['arrow-down', 'Später einplanen', () => swap(i)]] : []),
@@ -1355,6 +1401,66 @@ const A = {
   },
 };
 function move(list, i, dir) { [list[i], list[i + dir]] = [list[i + dir], list[i]]; commit(); }
+
+// ---------- Aufgaben im Bauzeitenplan ziehen ----------
+// Mit dem Finger am Griff, mit der Maus an der ganzen Zeile
+app.addEventListener('pointerdown', e => {
+  const row = e.target.closest('.hours [data-task]'), grip = row?.querySelector('.grip');
+  if (!grip || e.button || !e.isPrimary || e.pointerType !== 'mouse' && !grip.contains(e.target)) return;
+  const rows = [...row.parentNode.querySelectorAll('[data-task]')].filter(x => x.dataset.pid === row.dataset.pid), own = rows.indexOf(row);
+  const { p, s } = findStep(row.dataset.task), y0 = e.clientY + scrollY, checked = new Map();
+  // Seitenpositionen vor dem Ziehen merken, damit die verschobene Zeile die Messung nicht stört
+  const mids = rows.map(x => { const b = x.getBoundingClientRect(); return b.top + b.height / 2 + scrollY; });
+  let y = e.clientY, on = false, target = null, up = false, frame = 0;
+  const mark = () => rows.forEach(x => x.classList.remove('to-top', 'to-bottom', 'no'));
+  const update = () => {
+    const at = y + scrollY; row.style.transform = `translateY(${at - y0}px)`;
+    const above = rows.findIndex((x, i) => i < own && mids[i] > at), below = rows.findLastIndex((x, i) => i > own && mids[i] < at);
+    up = above >= 0; target = up ? rows[above] : below >= 0 ? rows[below] : null;
+    mark(); if (!target) return;
+    const key = target.dataset.task + up;
+    if (!checked.has(key)) checked.set(key, !!reorder(p, s, findStep(target.dataset.task).s, up).error);
+    target.classList.add(up ? 'to-top' : 'to-bottom'); target.classList.toggle('no', checked.get(key));
+  };
+  // Am oberen und unteren Rand läuft die Seite mit.
+  const roll = () => {
+    if (!row.isConnected) return stop();
+    const d = y < 110 ? -9 : y > innerHeight - 110 ? 9 : 0;
+    if (d) { scrollBy(0, d); update(); }
+    frame = requestAnimationFrame(roll);
+  };
+  const go = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    y = ev.clientY;
+    if (!on) {
+      if (Math.abs(y + scrollY - y0) < 5) return;
+      on = true; row.classList.add('drag'); document.documentElement.classList.add('dragging'); frame = requestAnimationFrame(roll);
+    }
+    update();
+  };
+  const stop = () => {
+    cancelAnimationFrame(frame); mark(); row.classList.remove('drag'); row.style.transform = ''; document.documentElement.classList.remove('dragging');
+    removeEventListener('pointermove', go); removeEventListener('pointerup', drop); removeEventListener('pointercancel', cancel);
+  };
+  const cancel = ev => { if (ev.pointerId === e.pointerId) stop(); };
+  const drop = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    const to = on && row.isConnected && target; stop();
+    if (!on) return;
+    // Das Loslassen soll nicht zusätzlich die Aufgabe öffnen.
+    const block = c => { c.preventDefault(); c.stopPropagation(); };
+    addEventListener('click', block, { capture: true, once: true }); setTimeout(() => removeEventListener('click', block, true), 0);
+    if (to) applyOrder(s.id, to.dataset.task, up);
+  };
+  addEventListener('pointermove', go); addEventListener('pointerup', drop); addEventListener('pointercancel', cancel);
+});
+app.addEventListener('dragstart', e => { if (e.target.closest('.hours')) e.preventDefault(); });
+app.addEventListener('keydown', e => {
+  const row = e.target.matches('.grip') && e.target.closest('[data-task]'); if (!row || e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault();
+  const rows = [...row.parentNode.querySelectorAll('[data-task]')].filter(x => x.dataset.pid === row.dataset.pid), to = rows[rows.indexOf(row) + (e.key === 'ArrowUp' ? -1 : 1)];
+  if (to) applyOrder(row.dataset.task, to.dataset.task, e.key === 'ArrowUp');
+});
 
 app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) A[b.dataset.act](b.dataset.id); });
 // Beim Tippen nur speichern und nicht neu zeichnen, damit der Cursor im Feld bleibt.
