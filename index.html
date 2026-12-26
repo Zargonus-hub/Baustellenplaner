@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0B1220">
 <title>BaustellenPlaner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Baustelle">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B1220'/%3E%3Cpath d='M5 22h22M8 19a8 8 0 0 1 16 0M13 12V9h6v3' fill='none' stroke='%23F97316' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -303,6 +306,7 @@
   @media (min-height: 300px) { dialog .acts { position: sticky; bottom: 0; } }
   dialog .acts .btn { flex: 1; }
   dialog .rows { margin: 0 -18px; }
+  dialog .steps { margin: 12px 0; padding-left: 24px; display: grid; gap: 8px; }
   dialog img { max-width: 100%; max-height: 62dvh; display: block; margin: 0 auto 14px; border-radius: 10px; }
   #toast { position: fixed; z-index: 50; left: 16px; right: 16px; bottom: calc(var(--nav-h) + 86px); margin: auto; width: fit-content; max-width: 480px; background: var(--color-text); color: var(--color-background); border-radius: var(--radius-button); padding: 11px 16px; font-weight: 600; }
   #toast:empty { display: none; }
@@ -443,6 +447,7 @@
 <symbol id="i-signal" viewBox="0 0 24 24"><path d="M2 20h.01" /> <path d="M7 20v-4" /> <path d="M12 20v-8" /> <path d="M17 20V8" /> <path d="M22 4v16" /></symbol>
 <symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol>
 <symbol id="i-square-check-big" viewBox="0 0 24 24"><path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344" /> <path d="m9 11 3 3L22 4" /></symbol>
+<symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /> <path d="M12 18h.01" /></symbol>
 <symbol id="i-store" viewBox="0 0 24 24"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5" /> <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244" /> <path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" /></symbol>
 <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
 <symbol id="i-text-align-start" viewBox="0 0 24 24"><path d="M21 5H3" /> <path d="M15 12H3" /> <path d="M17 19H3" /></symbol>
@@ -1088,6 +1093,7 @@ function viewMore() {
       ${r('editFields', 'sliders-horizontal', 'Felder der Aufgabe', state.hidden.length ? 'Ausgeblendet: ' + state.hidden.map(k => OPTIONAL[k]).join(', ') : 'Felder ein- und ausblenden')}
       ${r('sync', 'refresh-cw', 'Synchronisieren', syncInfo())}
       ${syncMeta.dir ? r('syncSetup', 'sliders-horizontal', 'Ordner für die Synchronisation', `„${esc(syncMeta.dir.name)}“, ändern oder trennen`) : ''}
+      ${canInstall() ? r('install', 'smartphone', 'Als App installieren', 'Mit eigenem Symbol und ohne Browserleiste starten') : ''}
       ${r('exportData', 'download', 'Export', 'Alle Daten und Anhänge als Datei sichern')}
       ${r('importData', 'upload', 'Import', 'Gesicherte Datei laden')}
       ${r('print', 'printer', 'Projekte drucken', 'Übersicht aller Projekte mit Kosten')}</div>
@@ -1427,8 +1433,34 @@ async function pickFolder() {
   Object.assign(syncMeta, { dir }); await saveSync(); await syncFolder();
 }
 
+// ---------- Als App installieren ----------
+// Chrome und Edge bieten die Installation selbst an, sonst zeigt der Planer die Schritte dafür.
+let installPrompt = null;
+const standalone = matchMedia('(display-mode: standalone)');
+const canInstall = () => location.protocol.startsWith('http') && !standalone.matches && !navigator.standalone;
+const refreshMore = () => { if (route[0] === 'mehr' && !dlg.open) render(); };
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast('Der Planer ist als App installiert.'); });
+standalone.addEventListener('change', refreshMore);
+function installSteps() {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const steps = ios ? ['Öffne den Planer in Safari und tippe auf „Teilen“. Je nach Version liegt „Teilen“ hinter den drei Punkten.', 'Wähle „Zum Home-Bildschirm“. Falls „Als Web-App öffnen“ angezeigt wird, lass es eingeschaltet.', 'Tippe auf „Hinzufügen“.']
+    : /Android/.test(ua) ? ['Lösche ein altes Symbol des Planers vom Startbildschirm.', 'Öffne den Planer in Chrome und tippe oben rechts auf die drei Punkte.', 'Wähle „Zum Startbildschirm hinzufügen“ und dann „Installieren“.']
+    : ['Öffne den Planer in Chrome oder Edge.', 'Klicke rechts in der Adressleiste auf das Symbol zum Installieren.', 'Bestätige mit „Installieren“.'];
+  const note = ios ? 'Die App hat auf iPhone und iPad einen eigenen Speicher und startet leer. Sichere vorher hier deine Daten mit „Export“ und lade die Datei danach in der App mit „Import“. Lösche ein altes Symbol erst, wenn deine Daten in der App sind.'
+    : 'Im selben Browser bleiben deine Daten erhalten.';
+  openDlg(`<h2 id="dlg-t">Als App installieren</h2><ol class="steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol><p class="muted">${note}</p>
+    <div class="acts"><button class="btn primary" data-n>Verstanden</button></div>`);
+  dlg.querySelector('[data-n]').onclick = () => dlg.close();
+}
+
 // ---------- Aktionen ----------
 const A = {
+  install: async () => {
+    if (!installPrompt) return installSteps();
+    const e = installPrompt; installPrompt = null; // Der Browser erlaubt jede Abfrage nur einmal.
+    await e.prompt();
+  },
   sync: () => runSync(async () => {
     if (syncMeta.dir) return syncFolder();
     if (!window.showDirectoryPicker) return syncManual();
