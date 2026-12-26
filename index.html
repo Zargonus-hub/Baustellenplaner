@@ -434,6 +434,7 @@
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
 <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></symbol>
 <symbol id="i-grip-vertical" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1" /> <circle cx="9" cy="5" r="1" /> <circle cx="9" cy="19" r="1" /> <circle cx="15" cy="12" r="1" /> <circle cx="15" cy="5" r="1" /> <circle cx="15" cy="19" r="1" /></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /></symbol>
 <symbol id="i-link-2" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2" /> <path d="M15 7h2a5 5 0 1 1 0 10h-2" /> <line x1="8" x2="16" y1="12" y2="12" /></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5" /> <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></symbol>
 <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></symbol>
@@ -519,7 +520,7 @@ function load() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return normalize(JSON.parse(raw));
   } catch (e) { console.error(e); }
-  return normalize({ hourlyRate: 0, projects: [] });
+  return normalize({ projects: [] });
 }
 function save() {
   state.projects.forEach(plan);
@@ -1085,10 +1086,12 @@ function viewMore() {
       <a href="#/laeden">${icon('store')}<span>Läden<small>Anlegen, umbenennen und löschen</small></span></a>
       ${r('editUser', 'user', 'Dein Name', state.user ? esc(state.user) : 'Für die Begrüßung und die Zuständigkeit')}
       ${r('editFields', 'sliders-horizontal', 'Felder der Aufgabe', state.hidden.length ? 'Ausgeblendet: ' + state.hidden.map(k => OPTIONAL[k]).join(', ') : 'Felder ein- und ausblenden')}
+      ${r('sync', 'refresh-cw', 'Synchronisieren', syncInfo())}
+      ${syncMeta.dir ? r('syncSetup', 'sliders-horizontal', 'Ordner für die Synchronisation', `„${esc(syncMeta.dir.name)}“, ändern oder trennen`) : ''}
       ${r('exportData', 'download', 'Export', 'Alle Daten und Anhänge als Datei sichern')}
       ${r('importData', 'upload', 'Import', 'Gesicherte Datei laden')}
       ${r('print', 'printer', 'Projekte drucken', 'Übersicht aller Projekte mit Kosten')}</div>
-    <p class="hint">Offene Kosten enthalten nur Material, das noch nicht als eingekauft markiert ist. Alle Daten und Anhänge liegen nur in diesem Browser. Mit Export und Import überträgst du sie auf ein anderes Gerät.</p>
+    <p class="hint">Offene Kosten enthalten nur Material, das noch nicht als eingekauft markiert ist. Alle Daten und Anhänge liegen in diesem Browser. Mit Synchronisieren gleichst du sie über eine Datei auf deinem Netzlaufwerk mit anderen Geräten ab.</p>
     <p class="hint keys">Tastenkürzel: N legt etwas Neues an, 1 bis 6 wechseln zwischen den Menüpunkten, Esc schließt ein Fenster.</p></div>`;
 }
 
@@ -1162,7 +1165,7 @@ function form(title, fields, submit, onOk, extra, hint) {
 }
 function setDates(s, a, b) { a = a || b || ''; b = b || a; if (b < a) [a, b] = [b, a]; s.start = a; s.end = b; }
 function pick(accept, multiple) {
-  return new Promise(ok => { const i = document.getElementById('picker'); i.value = ''; i.accept = accept; i.multiple = !!multiple; i.onchange = () => ok([...i.files]); i.click(); });
+  return new Promise(ok => { const i = document.getElementById('picker'); i.value = ''; i.accept = accept; i.multiple = !!multiple; i.onchange = () => ok([...i.files]); i.oncancel = () => ok([]); i.click(); });
 }
 async function addFiles(target) {
   for (const f of await pick('', true)) {
@@ -1255,8 +1258,189 @@ if (vv && matchMedia('(pointer: coarse)').matches) {
   document.addEventListener('focusin', () => { if (!root.classList.contains('kb')) full = Math.round(vv.height * vv.scale); });
 }
 
+// ---------- Synchronisation ----------
+// Alle Geräte teilen sich eine Datei auf dem Netzlaufwerk. Sie hat das Format des Exports, dazu eine Liste der Stände (revs).
+// Jedes Gerät merkt sich den letzten gemeinsamen Stand und führt damit beide Seiten zusammen: Was nur auf einer Seite geändert wurde, gilt.
+const SYNC_FILE = 'baustellenplaner-sync.json', SYNC_BACKUP = 'baustellenplaner-sync-sicherung.json';
+let syncMeta = {}, syncBusy = false;
+const syncReady = getBlob('_sync').then(m => { if (m) syncMeta = m; if (route[0] === 'mehr') render(); }).catch(e => console.error(e));
+const saveSync = () => putBlob('_sync', syncMeta);
+const syncInfo = () => syncMeta.last ? 'Zuletzt ' + new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(syncMeta.last) : 'Mit anderen Geräten über dein Netzlaufwerk abgleichen';
+async function packFiles(data, known = {}) {
+  const files = {}; let missing = 0;
+  for (const id of data.projects.flatMap(projectFiles)) {
+    if (known[id]) { files[id] = known[id]; continue; }
+    try {
+      const b = await getBlob(id); if (!b) { missing++; continue; }
+      files[id] = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+    } catch { missing++; }
+  }
+  return { files, missing };
+}
+// Vergleichbarer Stand: Berechnete Termine zählen nicht als Änderung, weil sie sich von selbst verschieben.
+function snapshot(d) {
+  const c = normalize(structuredClone(d));
+  for (const p of c.projects) for (const s of p.steps) if (s.auto && s.status !== 'done') { s.end = s.status === 'work' ? s.start : ''; if (s.status === 'open') s.start = ''; }
+  return c;
+}
+const stable = v => Array.isArray(v) ? '[' + v.map(stable) + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])) + '}' : JSON.stringify(v) ?? 'null';
+const same = (a, b) => a === b || a !== undefined && b !== undefined && stable(a) === stable(b);
+// b: gemeinsamer Stand, l: dieses Gerät, r: Datei. Haben beide dieselbe Angabe geändert, gilt dieses Gerät.
+function merge3(b, l, r, info) {
+  if (same(l, r) || same(r, b)) return l;
+  if (same(l, b)) return r;
+  const keyed = v => Array.isArray(v) && v.every(x => x && typeof x === 'object' && 'id' in x), plain = v => v && typeof v === 'object' && !Array.isArray(v);
+  if (keyed(l) && keyed(r) && l.length + r.length) return mergeList(keyed(b) ? b : [], l, r, info);
+  if (plain(l) && plain(r)) {
+    const o = {};
+    for (const k of new Set([...Object.keys(r), ...Object.keys(l)])) { const v = merge3(plain(b) ? b[k] : undefined, l[k], r[k], info); if (v !== undefined) o[k] = v; }
+    return o;
+  }
+  // Ohne gemeinsamen Stand füllt die Datei nur leere Angaben auf.
+  if (b === undefined && (l === undefined || l === '')) return r;
+  if (b === undefined && (r === undefined || r === '')) return l;
+  info.conflicts++; return l;
+}
+function mergeList(b, l, r, info) {
+  const map = a => new Map(a.map(x => [x.id, x])), B = map(b), L = map(l), R = map(r), out = new Map();
+  for (const id of new Set([...L.keys(), ...R.keys()])) {
+    const x = B.get(id), y = L.get(id), z = R.get(id);
+    if (y && z) out.set(id, merge3(x, y, z, info));
+    // Auf einer Seite gelöscht: Der Eintrag bleibt nur, wenn die andere Seite ihn inzwischen geändert hat.
+    else if (!x || !same(x, y || z)) out.set(id, y || z);
+  }
+  const common = (a, c) => a.map(x => x.id).filter(id => c.has(id)).join('\n');
+  const mine = common(l, B) !== common(b, L), [first, second] = mine ? [l, r] : [r, l];
+  const ids = first.map(x => x.id).filter(id => out.has(id));
+  second.forEach((x, i) => {
+    if (!out.has(x.id) || ids.includes(x.id)) return;
+    let k = i - 1; while (k >= 0 && !ids.includes(second[k].id)) k--;
+    ids.splice(k < 0 ? (i ? ids.length : 0) : ids.indexOf(second[k].id) + 1, 0, x.id);
+  });
+  return ids.map(id => out.get(id));
+}
+function choose(title, text, items) {
+  return new Promise(ok => {
+    openDlg(`<h2 id="dlg-t">${title}</h2><p>${text}</p><div class="rows" style="margin-top:12px">${items.map((x, i) => `<button data-m="${i}">${icon(x[0])}<span>${x[1]}<small>${x[2]}</small></span></button>`).join('')}</div><div class="acts"><button class="btn" data-n>Abbrechen</button></div>`);
+    let r = -1; dlgClose = () => ok(r);
+    dlg.querySelector('[data-n]').onclick = () => dlg.close();
+    dlg.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { r = +b.dataset.m; dlg.close(); });
+  });
+}
+// Übernimmt den Inhalt der Datei in dieses Gerät. Ergebnis: neuer Dateiinhalt (oder null, wenn die Datei schon aktuell ist), false bei Abbruch.
+async function syncWith(text) {
+  let remote = null, revs = [], known = {}, base = null;
+  if (text) {
+    const { files, sync, ...data } = JSON.parse(text);
+    if (!Array.isArray(data.projects)) throw new Error('Ungültiges Format');
+    remote = snapshot(data); known = files || {}; revs = Array.isArray(sync?.revs) ? sync.revs : [];
+    // Der eigene letzte Stand zählt nur, wenn er in der Datei angekommen ist, sonst der zuletzt gelesene.
+    const at = [syncMeta.pending, syncMeta.base].find(x => x && revs.includes(x.rev));
+    base = at ? snapshot(at.snap) : null;
+    if (!base && state.projects.length && remote.projects.length) {
+      const c = await choose('Erste Synchronisation', 'Auf diesem Gerät und in der Datei gibt es schon Projekte.', [
+        ['layers', 'Beides zusammenführen', 'Alle Projekte bleiben erhalten, doppelte kannst du danach löschen'],
+        ['download', 'Stand aus der Datei übernehmen', 'Die Projekte auf diesem Gerät werden ersetzt']]);
+      if (c < 0) return false;
+      if (c === 1) base = snapshot(state);
+    }
+    for (const id of remote.projects.flatMap(projectFiles)) if (/^data:/.test(known[id] || '') && !await getBlob(id)) await putBlob(id, await (await fetch(known[id])).blob());
+  }
+  // Ab hier ohne Pause, damit keine Eingabe zwischen Lesen und Speichern verloren geht.
+  const before = state, local = snapshot(state), info = { conflicts: 0 };
+  const merged = remote ? snapshot(merge3(base || undefined, local, remote, info)) : local;
+  state = normalize(structuredClone(merged));
+  if (!save()) { state = before; throw new Error('Speicher voll'); }
+  render();
+  const keep = new Set(merged.projects.flatMap(projectFiles)); dropBlobs(before.projects.flatMap(projectFiles).filter(x => !keep.has(x)));
+  if (remote && revs.length) syncMeta.base = { rev: revs.at(-1), snap: remote };
+  if (remote && revs.length && same(merged, remote)) { syncMeta.pending = null; await saveSync(); return { out: null, info }; }
+  const rev = uid() + uid(), { files, missing } = await packFiles(merged, known);
+  syncMeta.pending = { rev, snap: merged }; await saveSync();
+  return { out: new Blob([JSON.stringify({ ...merged, files, sync: { revs: [...revs, rev].slice(-500) } })], { type: 'application/json' }), info, missing };
+}
+async function syncDone({ info, missing }) {
+  syncMeta.last = Date.now(); await saveSync(); if (route[0] === 'mehr' && !dlg.open) render();
+  toast('Synchronisiert.' + (info.conflicts ? ` ${info.conflicts === 1 ? 'Eine Angabe wurde' : info.conflicts + ' Angaben wurden'} auf zwei Geräten geändert, es gilt der Stand dieses Geräts.` : '') + (missing ? ` ${missing} Anhang/Anhänge fehlen.` : ''));
+}
+async function readFrom(dir, name) {
+  try { return await (await (await dir.getFileHandle(name)).getFile()).text(); }
+  catch (e) { if (e.name === 'NotFoundError') return null; throw e; }
+}
+async function writeTo(dir, name, data) {
+  const h = await dir.getFileHandle(name, { create: true }), w = await h.createWritable();
+  await w.write(data); await w.close();
+  if ((await h.getFile()).size !== new Blob([data]).size) throw new Error('Datei unvollständig geschrieben');
+}
+const readable = t => { try { return Array.isArray(JSON.parse(t).projects); } catch { return false; } };
+async function syncFolder() {
+  const dir = syncMeta.dir;
+  if (await dir.queryPermission?.({ mode: 'readwrite' }) !== 'granted' && await dir.requestPermission?.({ mode: 'readwrite' }) !== 'granted') return toast('Ohne Erlaubnis für den Ordner geht die Synchronisation nicht.');
+  toast('Synchronisiere …');
+  let text = await readFrom(dir, SYNC_FILE), intact = readable(text);
+  if (!intact) {
+    // Eine abgebrochene Übertragung kann die Datei beschädigen, dann gilt die Sicherung des vorigen Stands.
+    const old = await readFrom(dir, SYNC_BACKUP);
+    if (readable(old)) text = old;
+    else if (text) throw new Error('Datei beschädigt');
+    else if ((syncMeta.base || syncMeta.pending) && !await ask('Neue Datei anlegen?', `Im Ordner „${esc(dir.name)}“ liegt keine Datei der Synchronisation. Prüfe zuerst, ob das Netzlaufwerk verbunden ist.`, 'Neu anlegen')) return toast('');
+  }
+  const res = await syncWith(text); if (!res) return toast('');
+  if (res.out) { if (intact) await writeTo(dir, SYNC_BACKUP, text); await writeTo(dir, SYNC_FILE, res.out); }
+  await syncDone(res);
+}
+// Für Browser ohne Ordnerzugriff, zum Beispiel Safari am iPad: Datei auswählen und danach wieder speichern.
+async function syncManual() {
+  const c = await choose('Synchronisieren', 'Dieser Weg nutzt die Dateiauswahl deines Geräts. Dort muss das Netzlaufwerk verbunden sein.', [
+    ['upload', 'Datei vom Netzlaufwerk wählen', `Wähle „${SYNC_FILE}“`],
+    ['plus', 'Erstes Gerät, noch keine Datei', 'Legt die Datei neu an']]);
+  if (c < 0) return;
+  let text = null;
+  // Manche Browser melden eine abgebrochene Auswahl nicht, deshalb darf währenddessen neu gestartet werden.
+  if (!c) { syncBusy = false; const [f] = await pick('.json,application/json'); if (!f) return; syncBusy = true; text = await f.text(); }
+  const res = await syncWith(text); if (!res) return;
+  if (!res.out) return syncDone(res);
+  const file = new File([res.out], SYNC_FILE, { type: 'application/json' }), share = !!navigator.canShare?.({ files: [file] });
+  openDlg(`<h2 id="dlg-t">Datei zurückspeichern</h2><p>Dieses Gerät ist aktuell. Speichere jetzt die Datei auf dem Netzlaufwerk, damit die anderen Geräte deine Änderungen bekommen. ${share ? 'Wähle dazu „In Dateien sichern“, den Ordner auf dem Netzlaufwerk und dann „Ersetzen“.' : 'Ersetze dort die alte Datei.'}</p>
+    <div class="acts" style="margin-top:20px"><button class="btn" data-n>Später</button><button class="btn primary" data-y>Datei speichern</button></div>`);
+  dlg.querySelector('[data-n]').onclick = () => { dlg.close(); toast('Die Datei auf dem Netzlaufwerk ist noch nicht aktualisiert.'); };
+  dlg.querySelector('[data-y]').onclick = async () => {
+    if (share) {
+      try { await navigator.share({ files: [file] }); }
+      catch (e) { if (e.name !== 'AbortError') { console.error(e); toast('Die Datei konnte nicht gespeichert werden.'); } return; }
+    } else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = SYNC_FILE; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+    dlg.close(); syncDone(res);
+  };
+}
+async function runSync(fn) {
+  if (syncBusy) return; syncBusy = true;
+  try { await syncReady; await fn(); }
+  catch (e) {
+    if (e.name === 'AbortError') return;
+    console.error(e);
+    toast(e.message === 'Datei beschädigt' || e instanceof SyntaxError || e.message === 'Ungültiges Format' ? 'Die Datei der Synchronisation ist nicht lesbar. Auf diesem Gerät wurde nichts geändert.'
+      : 'Die Synchronisation hat nicht geklappt. Prüfe, ob das Netzlaufwerk verbunden ist, und starte sie noch einmal.');
+  } finally { syncBusy = false; }
+}
+async function pickFolder() {
+  const dir = await showDirectoryPicker({ id: 'baustellenplaner', mode: 'readwrite' });
+  Object.assign(syncMeta, { dir }); await saveSync(); await syncFolder();
+}
+
 // ---------- Aktionen ----------
 const A = {
+  sync: () => runSync(async () => {
+    if (syncMeta.dir) return syncFolder();
+    if (!window.showDirectoryPicker) return syncManual();
+    const c = await choose('Synchronisieren', 'Wähle einmal den Ordner auf deinem Netzlaufwerk. Der Planer merkt ihn sich auf diesem Gerät. Nimm auf allen Geräten denselben Ordner.', [
+      ['paperclip', 'Ordner auf dem Netzlaufwerk wählen', 'Danach reicht ein Tipp auf „Synchronisieren“'],
+      ['file', 'Datei jedes Mal selbst wählen', 'Falls das Netzlaufwerk bei der Ordnerauswahl fehlt']]);
+    if (c === 0) await pickFolder(); else if (c === 1) await syncManual();
+  }),
+  syncSetup: () => runSync(async () => {
+    const c = await choose('Ordner für die Synchronisation', `Zurzeit: „${esc(syncMeta.dir.name)}“`, [['pencil', 'Anderen Ordner wählen', 'Danach wird gleich synchronisiert'], ['trash-2', 'Ordner trennen', 'Deine Daten auf diesem Gerät und in der Datei bleiben erhalten']]);
+    if (c === 0) await pickFolder(); else if (c === 1) { delete syncMeta.dir; await saveSync(); render(); }
+  }),
   back: id => visited > 0 ? (visited--, history.back()) : location.replace(id),
   filter: id => { filter = id; render(); },
   matFilter: id => { matFilter = id; render(); },
@@ -1419,13 +1603,7 @@ const A = {
   }),
   print: () => { location.hash = '#/projekte'; setTimeout(() => window.print(), 300); },
   exportData: async () => {
-    const files = {}; let missing = 0;
-    for (const id of state.projects.flatMap(projectFiles)) {
-      try {
-        const b = await getBlob(id); if (!b) { missing++; continue; }
-        files[id] = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
-      } catch { missing++; }
-    }
+    const { files, missing } = await packFiles(state);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...state, files }, null, 1)], { type: 'application/json' }));
     a.download = `baustellenplaner-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     if (missing) toast(`${missing} Anhang/Anhänge fehlen im Export, weil sie nicht lesbar waren.`);
@@ -1433,7 +1611,7 @@ const A = {
   importData: async () => {
     const [file] = await pick('.json,application/json'); if (!file) return;
     try {
-      const { files, ...data } = JSON.parse(await file.text());
+      const { files, sync, ...data } = JSON.parse(await file.text());
       if (!Array.isArray(data.projects)) throw new Error('Ungültiges Format');
       if (!await ask('Daten ersetzen?', 'Alle aktuellen Projekte werden durch die Projekte aus der Datei ersetzt.', 'Ersetzen')) return;
       for (const [id, d] of Object.entries(files || {})) {
