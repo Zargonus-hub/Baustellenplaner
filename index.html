@@ -483,7 +483,7 @@ const STORAGE_KEY = 'baustellenplaner-v1';
 const STATUS = { open: 'Offen', work: 'In Arbeit', done: 'Erledigt' };
 const PRIO = { low: 'Niedrig', mid: 'Mittel', high: 'Hoch' };
 // Felder der Aufgabe, die sich unter „Mehr“ ausblenden lassen. Ausgeblendete Werte bleiben gespeichert.
-const OPTIONAL = { assignee: 'Zuständig', category: 'Kategorie', prio: 'Priorität', tags: 'Tags' };
+const OPTIONAL = { category: 'Kategorie', prio: 'Priorität', tags: 'Tags' };
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 // Vorgabe für die automatische Einplanung: Stunden pro Tag und Arbeitstage (0 = Montag)
 const PLAN = { dayHours: 8, days: [0, 1, 2, 3, 4] };
@@ -616,19 +616,26 @@ const unit = (list, s) => s.group ? list.filter(x => x === s || x.group === s.gr
 const matesOf = (p, s) => unit(p.steps, s).filter(x => x !== s);
 // Eine Aufgabe kann an die Reihe kommen, wenn weder sie noch eine gleichzeitige auf eine andere aus der Liste wartet.
 const ready = (rest, u) => !rest.some(x => u.some(y => y.after.includes(x.id)));
-// Belegt Stunden an einem Tag. own sind die Stunden, die gleichzeitige Aufgaben dort schon belegen, sie zählen nur einmal.
-function book(used, own, d, h) {
-  const o = own[d] || 0;
-  used[d] = (used[d] || 0) + Math.max(0, h - o); own[d] = Math.max(o, h);
+// Wer die Aufgabe ausführt. Ohne Eintrag ist es der Nutzer selbst.
+const who = s => (s.assignee.trim() || state.user.trim()).toLowerCase();
+// Belegt Stunden einer Person an einem Tag. own enthält die Stunden gleichzeitiger Aufgaben je Tag und Person:
+// Dieselbe Person arbeitet nacheinander, verschiedene arbeiten parallel. Für den Tag zählt deshalb die Person mit den meisten Stunden.
+const longest = day => Math.max(0, ...Object.values(day || {}));
+function book(used, own, d, h, person) {
+  const day = own[d] ||= {}, old = longest(day);
+  day[person] = (day[person] || 0) + h;
+  used[d] = (used[d] || 0) + longest(day) - old;
 }
+// Freie Stunden einer Person an einem Tag
+const freeHours = (p, used, own, d, person) => capacity(p, d) - (used[d] || 0) + longest(own[d]) - (own[d]?.[person] || 0);
 // Verteilt Stunden ab einem Tag auf die freie Zeit der Arbeitstage; used sind die schon belegten Stunden je Tag.
-function place(p, used, from, hours, own = {}) {
+function place(p, used, from, hours, own = {}, person = '') {
   let start = '', end = from;
   for (let d = from, i = 0; i < 4000; i++, d = addDays(d, 1)) {
-    const free = capacity(p, d) - (used[d] || 0) + (own[d] || 0);
+    const free = freeHours(p, used, own, d, person);
     if (free < .001) continue;
     const h = Math.min(free, hours);
-    book(used, own, d, h); hours -= h; start ||= d; end = d;
+    book(used, own, d, h, person); hours -= h; start ||= d; end = d;
     if (hours < .001) break;
   }
   return { start: start || from, end };
@@ -638,7 +645,7 @@ function reserve(p, used, s, own) {
   let hours = num(s.hours);
   for (let d = s.start; hours > 0; d = addDays(d, 1)) {
     const last = d >= s.end, h = last ? hours : Math.min(hours, capacity(p, d));
-    book(used, own, d, h); hours -= h;
+    book(used, own, d, h, who(s)); hours -= h;
   }
 }
 // Gibt die belegten Stunden je Tag zurück.
@@ -653,8 +660,8 @@ function plan(p) {
     else todo.push(s);
   }
   for (const s of running) {
-    const o = own(s); s.end = place(p, used, s.start, hoursOf(s), o).end;
-    if (s.end < t) { s.end = t; book(used, o, t, Math.max(0, capacity(p, t) - (used[t] || 0)) + (o[t] || 0)); }
+    const o = own(s); s.end = place(p, used, s.start, hoursOf(s), o, who(s)).end;
+    if (s.end < t) { s.end = t; book(used, o, t, Math.max(0, freeHours(p, used, o, t, who(s))), who(s)); }
   }
   while (todo.length) {
     const u = unit(todo, todo.find(s => ready(todo, unit(todo, s))) || todo[0]);
@@ -668,7 +675,7 @@ function plan(p) {
     // Feste Vorgänger ohne Stunden (z. B. Trocknungszeit) belegen ihren letzten Tag ganz.
     const from = [open || p.start, t, ...dated.map(x => x.status !== 'done' && !num(x.hours) ? addDays(x.end, 1) : x.end)].reduce((a, b) => a > b ? a : b);
     const o = own(u[0]);
-    for (const s of u) Object.assign(s, place(p, used, from, hoursOf(s), o));
+    for (const s of u) Object.assign(s, place(p, used, from, hoursOf(s), o, who(s)));
   }
   return used;
 }
@@ -723,17 +730,19 @@ function followers(p, s) {
 function reorder(p, s, x, up) {
   const l = ordered(p), i = l.indexOf(s), k = l.indexOf(x), name = y => `„${y.name.trim() || 'Ohne Namen'}“`;
   const linked = up ? leaders(p, s) : followers(p, s), mates = matesOf(p, s);
-  if (mates.includes(x)) return { error: `${name(s)} und ${name(x)} laufen gleichzeitig.` };
-  if (linked.has(x.id)) return { error: up ? `${name(s)} hängt von ${name(x)} ab und kann nicht davor liegen.` : `${name(x)} hängt von ${name(s)} ab und kann nicht davor liegen.` };
+  // Gleichzeitige Aufgaben derselben Person laufen nacheinander, nur sie lassen sich untereinander tauschen.
+  const swap = mates.includes(x) && who(x) === who(s);
+  if (mates.includes(x) && !swap) return { error: `${name(s)} und ${name(x)} laufen gleichzeitig.` };
+  if (linked.has(x.id) && !swap) return { error: up ? `${name(s)} hängt von ${name(x)} ab und kann nicht davor liegen.` : `${name(x)} hängt von ${name(s)} ab und kann nicht davor liegen.` };
   if (up ? i < k : i > k) return { error: `${name(s)} läuft schon ${up ? 'vor' : 'nach'} ${name(x)}.` };
-  const block = l.filter((y, j) => y === s || mates.includes(y) || linked.has(y.id) && (up ? j > k : j < k)), rest = l.filter(y => !block.includes(y));
-  const at = unit(rest, x).map(y => rest.indexOf(y));
+  const block = swap ? [s] : l.filter((y, j) => y === s || mates.includes(y) || linked.has(y.id) && (up ? j > k : j < k)), rest = l.filter(y => !block.includes(y));
+  const at = (swap ? [x] : unit(rest, x)).map(y => rest.indexOf(y));
   rest.splice(up ? Math.min(...at) : Math.max(...at) + 1, 0, ...block);
   // Probelauf: Feste Termine und laufende Aufgaben können die gewünschte Reihenfolge verhindern.
   const q = structuredClone({ ...p, steps: rest }); plan(q);
   const o = ordered(q).map(y => y.id);
   if (up !== o.indexOf(s.id) < o.indexOf(x.id)) return { error: 'Das geht hier wegen fester Termine oder laufender Aufgaben nicht.' };
-  return { steps: rest, text: `${name(s)} läuft jetzt ${up ? 'vor' : 'nach'} ${name(x)}.${block.some(y => y !== s && !mates.includes(y)) ? ` ${up ? 'Nötige Vorgänger' : 'Abhängige Aufgaben'} sind mitgerückt.` : mates.length ? ' Gleichzeitige Aufgaben sind mitgerückt.' : ''}` };
+  return { steps: rest, text: `${name(s)} läuft jetzt ${up ? 'vor' : 'nach'} ${name(x)}.${block.some(y => y !== s && !mates.includes(y)) ? ` ${up ? 'Nötige Vorgänger' : 'Abhängige Aufgaben'} sind mitgerückt.` : block.length > 1 ? ' Gleichzeitige Aufgaben sind mitgerückt.' : ''}` };
 }
 function applyOrder(id, target, up) {
   const { p, s } = findStep(id), res = reorder(p, s, findStep(target).s, up);
@@ -760,10 +769,23 @@ const allTasks = () => state.projects.flatMap(p => p.steps.map(s => ({ p, s })))
 // Reihenfolge der Ausführung: Vorgänger zuerst, sonst nach Beginn, bei gleichem Beginn wie eingeplant. Ohne Termin steht hinten.
 function ordered(p) {
   const key = s => s.start || '9', rest = [...p.steps].sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0), out = [];
-  // Gleichzeitige Aufgaben mit gleichem Beginn stehen direkt untereinander.
-  const block = s => unit(rest, s).filter(x => x.start === s.start);
+  // Gleichzeitige Aufgaben mit gleichem Beginn stehen direkt untereinander, zuerst die jeweils erste jeder Person.
+  const block = s => {
+    const l = unit(rest, s).filter(x => x.start === s.start), rank = x => l.filter(y => who(y) === who(x)).indexOf(x);
+    return l.map(x => [x, rank(x)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  };
   while (rest.length) for (const s of block(rest.find(s => ready(rest, block(s))) || rest[0])) { rest.splice(rest.indexOf(s), 1); out.push(s); }
   return out;
+}
+// Beginn jeder Aufgabe in Arbeitsstunden ab Projektstart und die Gesamtdauer, ohne Kalendertage
+function hourStarts(p) {
+  const from = new Map(), l = ordered(p); let sum = 0;
+  for (const x of l) if (!from.has(x.id)) {
+    const u = l.filter(y => y === x || unit(p.steps, x).includes(y) && !from.has(y.id) && y.after.every(id => from.has(id))), lanes = {};
+    for (const y of u) { const h = lanes[who(y)] || 0; from.set(y.id, sum + h); lanes[who(y)] = h + Math.max(0, num(y.hours)); }
+    sum += longest(lanes);
+  }
+  return { from, sum };
 }
 const projectTasks = p => ordered(p).map(s => ({ p, s }));
 const projectDue = p => p.due || lastEnd(p);
@@ -811,8 +833,12 @@ function projectCard(p) {
 }
 const afterNames = (p, s) => p.steps.filter(x => s.after.includes(x.id)).map(x => nameOf(x, 'Ohne Namen')).join(', ');
 const mateNames = (p, s) => matesOf(p, s).map(x => nameOf(x, 'Ohne Namen')).join(', ');
-const links = (p, s) => (s.after.length ? `<span class="date muted">${icon('link-2', 's')}<span>nach ${afterNames(p, s)}</span></span>` : '')
-  + (matesOf(p, s).length ? `<span class="date muted">${icon('equal', 's')}<span>gleichzeitig mit ${mateNames(p, s)}</span></span>` : '');
+const person = s => s.assignee.trim() ? `<span class="date muted">${icon('user', 's')}<span>${esc(s.assignee.trim())}</span></span>` : '';
+function links(p, s) {
+  const names = same => matesOf(p, s).filter(x => (who(x) === who(s)) === same).map(x => nameOf(x, 'Ohne Namen')).join(', '), row = (i, t) => `<span class="date muted">${icon(i, 's')}<span>${t}</span></span>`;
+  return person(s) + (s.after.length ? row('link-2', `nach ${afterNames(p, s)}`) : '') + (names(false) ? row('equal', `gleichzeitig mit ${names(false)}`) : '')
+    + (names(true) ? row('equal', `zusammen mit ${names(true)}, nacheinander (gleiche Person)`) : '');
+}
 const period = (p, s) => s.start ? `<span>${range(s)}${s.auto || p.start ? `<small>${s.auto ? 'automatisch' : 'festes Datum'}</small>` : ''}</span>` : 'Festlegen';
 function planCard(p) {
   const end = lastEnd(p), late = p.due && end > p.due;
@@ -932,7 +958,7 @@ function viewTask({ p, s }) {
         ${f('calendar-days', 'Zeitraum', `<button id="f-Zeitraum" class="v ${isLate(s) ? 'late' : ''}" data-act="editDates" data-id="${esc(s.id)}">${period(p, s)}</button>`)}
         ${p.steps.length > 1 ? f('link-2', 'Abhängig von', `<button id="f-Abhängig-von" class="v" data-act="editAfter" data-id="${esc(s.id)}">${afterNames(p, s) || 'Keiner Aufgabe'}</button>`)
           + f('equal', 'Gleichzeitig mit', `<button id="f-Gleichzeitig-mit" class="v" data-act="editMates" data-id="${esc(s.id)}">${mateNames(p, s) || 'Keiner Aufgabe'}</button>`) : ''}
-        ${shows('assignee') ? f('user', 'Zuständig', inp('Zuständig', 'assignee', 'Name', 'list="people"')) : ''}
+        ${f('user', 'Zuständig', inp('Zuständig', 'assignee', esc(state.user) || 'Ich', 'list="people"'))}
         ${shows('category') ? f('wrench', 'Kategorie', inp('Kategorie', 'category', 'z. B. Elektro', 'list="cats"')) : ''}
         ${shows('prio') ? f('signal', 'Priorität', sel('Priorität', 'prio', PRIO, s.prio)) : ''}
         ${shows('tags') ? f('tag', 'Tags', inp('Tags', 'tags', 'z. B. Keller, Eilt')) : ''}
@@ -1029,8 +1055,8 @@ function workTimes(p) {
 // Alle Aufgaben eines Projekts untereinander in der Reihenfolge der Ausführung
 function flow(p) {
   if (!p.steps.length) return empty('list-checks', 'Noch keine Aufgaben.', `<button class="btn primary" data-act="newTask" data-id="${esc(p.id)}">${icon('plus')}Neue Aufgabe</button>`);
-  let no = 0; // Gleichzeitige Aufgaben tragen dieselbe Nummer.
-  return `<ol class="flow">${ordered(p).map((s, i, l) => `<li class="hit ${s.status}"><span class="no num">${i && unit(l, s).includes(l[i - 1]) ? no : ++no}</span>
+  let no = 0; const { from } = hourStarts(p); // Parallele Aufgaben tragen dieselbe Nummer.
+  return `<ol class="flow">${ordered(p).map((s, i, l) => `<li class="hit ${s.status}"><span class="no num">${i && unit(l, s).includes(l[i - 1]) && who(s) !== who(l[i - 1]) && from.get(s.id) === from.get(l[i - 1].id) ? no : ++no}</span>
     <div class="b"><h3><a class="main-link" href="${url('aufgabe', s.id)}">${nameOf(s, 'Ohne Namen')}</a></h3>
       <span class="${isLate(s) ? 'late' : 'muted'}">${s.start ? range(s) + (isLate(s) ? ' überfällig' : '') : 'kein Termin'}${num(s.hours) ? ' · ' + fmtH(num(s.hours)) : ''}${s.status === 'work' ? ' · in Arbeit' : ''}</span>
       ${links(p, s)}</div>
@@ -1090,17 +1116,12 @@ function planRows(list, grouped, line, title) {
     .map(p => (grouped ? `<div class="g-row g-line g-proj"><div class="g-name">${title(p)}</div></div>` : '') + rows(p)).join('');
 }
 const planLegend = (list, extra) => `<div class="legend"><span><i style="background:var(--color-primary)"></i>Geplant</span><span><i style="background:var(--color-info)"></i>In Arbeit</span><span><i style="background:var(--color-success)"></i>Erledigt</span>${list.some(x => x.s.after.length) ? `<span>${icon('arrow-right', 's')} Abhängigkeit</span>` : ''}${list.some(x => matesOf(x.p, x.s).length) ? `<span>${icon('equal', 's')} Gleichzeitig</span>` : ''}${extra}</div>`;
-// Bauzeitenplan in Arbeitsstunden: Je Projekt schließen die Aufgaben in der Reihenfolge des Ablaufs aneinander an, gleichzeitige beginnen zusammen. Kalendertage spielen keine Rolle.
+// Bauzeitenplan in Arbeitsstunden: Je Projekt schließen die Aufgaben in der Reihenfolge des Ablaufs aneinander an, gleichzeitige verschiedener Personen beginnen zusammen. Kalendertage spielen keine Rolle.
 function hourPlan(list, grouped) {
   if (!list.length) return empty('chart-gantt', 'Noch keine Aufgaben.');
   const from = new Map(), sum = new Map();
   for (const { p, s } of list.filter(x => x.p.steps.length)) if (!sum.has(p)) {
-    let h = 0;
-    for (const x of ordered(p)) if (!from.has(x.id)) {
-      const u = unit(p.steps, x).filter(y => y === x || !from.has(y.id) && y.after.every(id => from.has(id)));
-      u.forEach(y => from.set(y.id, h)); h += Math.max(0, ...u.map(y => num(y.hours)));
-    }
-    sum.set(p, h);
+    const h = hourStarts(p); h.from.forEach((v, id) => from.set(id, v)); sum.set(p, h.sum);
   }
   // Eine Stunde bleibt immer als eigene Spalte erkennbar, nur sehr lange Projekte werden enger. Kurze Projekte füllen die sichtbare Breite.
   const room = app.clientWidth - parseFloat(getComputedStyle(app).paddingLeft) * 2 - (wide.matches ? 240 : innerWidth >= 900 ? 180 : 136);
@@ -1109,7 +1130,7 @@ function hourPlan(list, grouped) {
   const n = Math.max(Math.ceil((total * H + 24) / (step * H)), Math.ceil(room / (step * H))), W = n * step * H;
   const line = ({ p, s }, cls) => {
     const h = Math.max(0, num(s.hours)), a = from.get(s.id), name = nameOf(s, 'Ohne Namen'), text = h ? `${fmtH(h)}, von Stunde ${dec.format(a)} bis ${dec.format(a + h)}` : 'ohne Stunden';
-    return planRow('g-line ' + cls, `${isFree(s) ? `<button class="grip" data-act="grip" data-id="${esc(s.id)}" aria-label="${name} verschieben">${icon('grip-vertical')}</button>` : ''}<a href="${url('aufgabe', s.id)}"><span>${name}</span><small>${h ? fmtH(h) : 'ohne Stunden'}</small></a>`,
+    return planRow('g-line ' + cls, `${isFree(s) ? `<button class="grip" data-act="grip" data-id="${esc(s.id)}" aria-label="${name} verschieben">${icon('grip-vertical')}</button>` : ''}<a href="${url('aufgabe', s.id)}"><span>${name}</span><small>${h ? fmtH(h) : 'ohne Stunden'}${s.assignee.trim() ? ` · ${esc(s.assignee.trim())}` : ''}</small></a>`,
       `<a class="g-bar ${s.status} ${h ? '' : 'none'}" data-sid="${esc(s.id)}" data-after="${esc(JSON.stringify(s.after))}" data-group="${esc(s.group)}" href="${url('aufgabe', s.id)}" style="left:${a * H}px;width:${Math.max(6, h * H)}px" title="${name}: ${text}" aria-label="${name}, ${text}, ${STATUS[s.status]}"></a>`, W, `data-task="${esc(s.id)}" data-pid="${esc(p.id)}"`);
   };
   const ticks = Array.from({ length: n }, (_, i) => `<span class="h" style="width:${step * H}px">${dec.format(i * step)}</span>`).join('');
@@ -1587,10 +1608,10 @@ const A = {
 
   newTask: pid => {
     if (!state.projects.length) { toast('Lege zuerst ein Projekt an.'); return A.newProject(); }
-    const f = [['name', 'Name', 'text', '', 'z. B. Decke abhängen'], [['start', 'Beginn (optional)', 'date', ''], ['end', 'Ende (optional)', 'date', '']], ['hours', 'Arbeitszeit in Stunden (optional)', 'dec', '', '0']];
+    const f = [['name', 'Name', 'text', '', 'z. B. Decke abhängen'], [['start', 'Beginn (optional)', 'date', ''], ['end', 'Ende (optional)', 'date', '']], ['hours', 'Arbeitszeit in Stunden (optional)', 'dec', '', '0'], ['assignee', 'Zuständig (optional)', 'text', '', esc(state.user) || 'Ich']];
     if (!pid) f.push(['pid', 'Projekt', 'select', '', state.projects.map(p => [p.id, nameOf(p, 'Ohne Namen')])]);
     form('Neue Aufgabe', f, 'Anlegen', d => {
-      const s = { id: uid(), name: d.name.trim(), hours: d.hours.trim(), status: 'open', done: false, auto: true, after: [], start: '', end: '', assignee: '', category: '', prio: 'mid', tags: [], desc: '', files: [], materials: [], group: '' };
+      const s = { id: uid(), name: d.name.trim(), hours: d.hours.trim(), status: 'open', done: false, auto: true, after: [], start: '', end: '', assignee: d.assignee.trim(), category: '', prio: 'mid', tags: [], desc: '', files: [], materials: [], group: '' };
       const p = findProject(pid || d.pid);
       s.after = p.steps.filter(x => d['a-' + x.id]).map(x => x.id);
       const had = fixDates(p, s, d.start, d.end), own = !s.auto; p.steps.push(s); filter = 'all';
@@ -1600,6 +1621,9 @@ const A = {
       else if (had) toast('Das feste Datum gilt, die Abhängigkeit wurde nicht übernommen.');
       else if (s.after.length && !s.start) toast('Lege im Projekt unter „Plan“ einen Starttermin fest, damit der Termin berechnet wird.');
     });
+    const names = [...new Set([state.user, ...allTasks().map(x => x.s.assignee)].map(x => x.trim()).filter(Boolean))];
+    dlg.querySelector('form').insertAdjacentHTML('beforeend', `<datalist id="dlg-people">${names.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`);
+    dlg.querySelector('[name=assignee]').setAttribute('list', 'dlg-people');
     // Zur Auswahl stehen die Aufgaben des gewählten Projekts.
     const sel = dlg.querySelector('[name=pid]'), sync = () => {
       dlg.querySelectorAll('.after').forEach(x => x.remove());
@@ -1620,7 +1644,7 @@ const A = {
       if (old[0] && d.end === old[1] && d.start > d.end) d.end = addDays(d.start, diff(...old));
       const had = fixDates(p, s, d.start, d.end); commit(); if (had) toast('Festes Datum gesetzt, Abhängigkeit aufgelöst.');
     }, !s.auto && [p.start ? 'Automatisch' : 'Entfernen', () => { fixDates(p, s); commit(); }],
-    s.auto && s.start ? `Automatisch geplant: ${range(s)}${range(s).endsWith('.') ? '' : '.'} Ein eigenes Datum ist fest${s.after.length ? ' und löst die Abhängigkeit auf' : ''}.${matesOf(p, s).length ? ' Es gilt auch für die gleichzeitigen Aufgaben.' : ''}` : '');
+    s.auto && s.start ? `Automatisch geplant: ${range(s)}${range(s).endsWith('.') ? '' : '.'} Ein eigenes Datum ist fest${s.after.length ? ' und löst die Abhängigkeit auf' : ''}.${matesOf(p, s).length ? ' Es gilt auch als Beginn der gleichzeitigen Aufgaben.' : ''}` : '');
   },
   editAfter: id => {
     const { p, s } = findStep(id), no = followers(p, s), list = p.steps.filter(x => !no.has(x.id));
@@ -1640,12 +1664,12 @@ const A = {
       const own = !s.auto;
       if (!setMates(p, s, list.filter(x => d['m-' + x.id]).map(x => x.id))) return toast('Das geht nicht, weil die gewählten Aufgaben aufeinander warten.');
       commit(); if (own && s.auto) toast('Es gilt das feste Datum der gleichzeitigen Aufgabe.');
-    }, null, 'Diese Aufgabe beginnt zusammen mit den gewählten. Gleichzeitige Stunden zählen für die Arbeitszeit am Tag nur einmal.');
+    }, null, 'Diese Aufgabe beginnt zusammen mit den gewählten. Parallel läuft sie nur mit Aufgaben, bei denen jemand anderes zuständig ist. Ist es dieselbe Person, laufen die Aufgaben nacheinander und die Stunden werden addiert.');
   },
   taskMenu: id => {
-    const { p, s } = findStep(id), l = ordered(p), i = l.indexOf(s), other = x => !unit(l, s).includes(x);
+    const { p, s } = findStep(id), l = ordered(p), i = l.indexOf(s), mate = x => matesOf(p, s).includes(x), other = x => !mate(x) || who(x) === who(s);
     // Tauschen lässt sich nur, was der Planer frei einteilt: offen, ohne festes Datum und nicht voneinander abhängig.
-    const prev = l.slice(0, i).findLast(other), next = l.slice(i + 1).find(other), can = (x, up) => x && isFree(s) && isFree(x) && !(up ? leaders : followers)(p, s).has(x.id) && !reorder(p, s, x, up).error;
+    const prev = l.slice(0, i).findLast(other), next = l.slice(i + 1).find(other), can = (x, up) => x && isFree(s) && isFree(x) && (mate(x) || !(up ? leaders : followers)(p, s).has(x.id)) && !reorder(p, s, x, up).error;
     menu(nameOf(s, 'Ohne Namen'), [
     ...(can(prev, true) ? [['arrow-up', 'Früher einplanen', () => applyOrder(id, prev.id, true)]] : []), ...(can(next, false) ? [['arrow-down', 'Später einplanen', () => applyOrder(id, next.id, false)]] : []),
     ['trash-2', 'Aufgabe löschen', () => A.deleteTask(id), 'danger']]);
@@ -1803,7 +1827,7 @@ app.addEventListener('input', e => {
   if (k === 'status') setStatus(o, el.value);
   if (el.tagName === 'SELECT') commit(); else {
     save(); if ('grow' in el.dataset) grow(el);
-    if (k === 'hours') document.getElementById('f-Zeitraum').innerHTML = period(findStep(o.id).p, o);
+    if (k === 'hours' || k === 'assignee') document.getElementById('f-Zeitraum').innerHTML = period(findStep(o.id).p, o);
   }
 });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.f === 'name') { e.preventDefault(); e.target.blur(); } });
