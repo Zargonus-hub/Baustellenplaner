@@ -1373,6 +1373,22 @@ if (vv && matchMedia('(pointer: coarse)').matches) {
   document.addEventListener('focusin', () => { if (!root.classList.contains('kb')) full = Math.round(vv.height * vv.scale); });
 }
 
+// ---------- Zoom auf iPad und iPhone ----------
+// iOS stellt die Seite nach dem Entsperren manchmal vergrößert wieder her. Ein geänderter Viewport setzt den Zoom auf 1 zurück.
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if (ios && vv) {
+  const meta = document.querySelector('meta[name=viewport]'), base = meta.content + ', maximum-scale=1';
+  meta.content = base;
+  const unzoom = () => {
+    if (document.hidden || vv.scale < 1.01) return;
+    meta.content = base + ', minimum-scale=1, user-scalable=no';
+    setTimeout(() => meta.content = base, 200);
+  };
+  // iOS vergrößert zum Teil erst kurz nach dem Aufwachen, deshalb mehrmals prüfen.
+  const wake = () => { if (!document.hidden) [0, 300, 1000].forEach(ms => setTimeout(unzoom, ms)); };
+  document.addEventListener('visibilitychange', wake); window.addEventListener('pageshow', wake);
+}
+
 // ---------- Synchronisation ----------
 // Alle Geräte teilen sich eine Datei auf dem Netzlaufwerk. Sie hat das Format des Exports, dazu eine Liste der Stände (revs).
 // Jedes Gerät merkt sich den letzten gemeinsamen Stand und führt damit beide Seiten zusammen: Was nur auf einer Seite geändert wurde, gilt.
@@ -1552,9 +1568,8 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 window.addEventListener('appinstalled', () => { installPrompt = null; toast('Der Planer ist als App installiert.'); });
 standalone.addEventListener('change', refreshMore);
 function installSteps() {
-  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const steps = ios ? ['Öffne den Planer in Safari und tippe auf „Teilen“. Je nach Version liegt „Teilen“ hinter den drei Punkten.', 'Wähle „Zum Home-Bildschirm“. Falls „Als Web-App öffnen“ angezeigt wird, lass es eingeschaltet.', 'Tippe auf „Hinzufügen“.']
-    : /Android/.test(ua) ? ['Lösche ein altes Symbol des Planers vom Startbildschirm.', 'Öffne den Planer in Chrome und tippe oben rechts auf die drei Punkte.', 'Wähle „Zum Startbildschirm hinzufügen“ und dann „Installieren“.']
+    : /Android/.test(navigator.userAgent) ? ['Lösche ein altes Symbol des Planers vom Startbildschirm.', 'Öffne den Planer in Chrome und tippe oben rechts auf die drei Punkte.', 'Wähle „Zum Startbildschirm hinzufügen“ und dann „Installieren“.']
     : ['Öffne den Planer in Chrome oder Edge.', 'Klicke rechts in der Adressleiste auf das Symbol zum Installieren.', 'Bestätige mit „Installieren“.'];
   const note = ios ? 'Die App hat auf iPhone und iPad einen eigenen Speicher und startet leer. Sichere vorher hier deine Daten mit „Export“ und lade die Datei danach in der App mit „Import“. Lösche ein altes Symbol erst, wenn deine Daten in der App sind.'
     : 'Im selben Browser bleiben deine Daten erhalten.';
