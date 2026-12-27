@@ -54,6 +54,10 @@
   .top.root h1 { font-size: 22px; }
   .ib { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: var(--radius-button); }
   .ib:hover { background: var(--color-surface); }
+  .top h1 a, .top small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .top small { font-size: 14px; }
+  .pin { display: contents; }
+  .nav-btn { display: none; }
   .tabs { display: flex; margin: 0 -16px 16px; border-bottom: 1px solid var(--line); }
   .tabs a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 2px 11px; font-size: 13px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
   .tabs.fit a { flex: 1 1 auto; }
@@ -333,6 +337,22 @@
     .top { padding-inline: 16px; }
     .tiles { grid-template-columns: repeat(4, 1fr); }
     .stack.cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* Knopf zum Ein- und Ausklappen des Menüs. Ohne Menü (Klasse no-nav) rückt der Inhalt nach. */
+    .nav-btn { display: grid; position: fixed; z-index: 21; left: 14px; top: calc(10px + env(safe-area-inset-top)); background: var(--color-surface); box-shadow: 0 0 0 1px var(--line); }
+    .nav-btn:hover { background: var(--color-card); }
+    .no-nav .nav-btn .shut, html:not(.no-nav) .nav-btn .open { display: none; }
+    .no-nav nav { display: none; }
+    .no-nav { --nav-h: 0px; }
+  }
+  @media (min-width: 740px) and (max-width: 899.98px) {
+    .nav-btn .i { transform: rotate(-90deg); }
+    .top { padding-left: 66px; }
+    .hero .brand { padding-left: 48px; }
+  }
+  /* Projekt samt Reitern bleibt beim Scrollen oben stehen */
+  @media (min-width: 740px) and (min-height: 500px) {
+    html { scroll-padding-top: 140px; }
+    .pin { display: block; position: sticky; top: 0; z-index: 12; background: var(--color-background); }
   }
   /* Zwei Bereiche nebeneinander, sobald neben der Seitenleiste genug Platz ist */
   @media (min-width: 740px) and (max-width: 899.98px), (min-width: 1000px) {
@@ -349,9 +369,10 @@
   @media (min-width: 900px) {
     body { padding-left: 220px; }
     main { padding: 0 32px 110px; }
-    nav { right: auto; top: 0; width: 220px; flex-direction: column; border: 0; border-right: 1px solid var(--line); padding: 20px 12px; gap: 4px; }
-    nav .brand { display: flex; padding: 0 6px 22px 10px; font-size: 16px; white-space: nowrap; gap: 8px; }
-    nav .brand .i { width: 26px; height: 26px; }
+    nav { right: auto; top: 0; width: 220px; flex-direction: column; border: 0; border-right: 1px solid var(--line); padding: 14px 12px 20px; gap: 4px; }
+    nav .brand { display: flex; min-height: 44px; margin-bottom: 14px; padding-left: 54px; font-size: 16px; white-space: nowrap; }
+    nav .brand .i { display: none; }
+    .nav-btn { top: 14px; }
     nav a { flex: none; height: 46px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 12px; font-size: 15px; border-radius: var(--radius-button); }
     nav a:hover { background: var(--color-surface); }
     nav a[aria-current] { background: var(--color-surface); }
@@ -369,6 +390,9 @@
     .g-name { width: 180px; }
     .g-head .m b { left: 192px; }
     .cal button { min-height: 62px; }
+    .no-nav body { padding-left: 0; }
+    .no-nav main { max-width: 1600px; }
+    .no-nav .top { padding-left: max(24px, 66px - max(0px, 50vw - 800px)); }
   }
   /* Neben der Seitenleiste ist Platz für die Beschriftung des Knopfs, außer am quer gehaltenen Handy */
   @media (min-width: 900px) and (min-height: 500px) {
@@ -435,6 +459,8 @@
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></symbol>
 <symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /> <path d="M12 22V12" /> <polyline points="3.29 7 12 12 20.71 7" /> <path d="m7.5 4.27 9 5.15" /></symbol>
 <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551" /></symbol>
+<symbol id="i-panel-left-close" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M9 3v18" /> <path d="m16 15-3-3 3-3" /></symbol>
+<symbol id="i-panel-left-open" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M9 3v18" /> <path d="m14 9 3 3-3 3" /></symbol>
 <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
 <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></symbol>
@@ -472,7 +498,8 @@
 <g fill="none" stroke="#AEB9C8" stroke-width="1.7"><path d="M208 186V62M238 186V62M272 186V62M317 186V62M351 186V62M382 186V62"/><path stroke-width="1" d="M204 74h182M204 114h182M204 153h182M208 141l30-39M317 141l34-39M351 182l31-36M238 182l-30-36"/></g>
 <path fill="#A8713F" d="M202 84h186v3.500H202zM202 124h186v3.500H202zM202 163h186v3.500H202z"/>
 <path fill="url(#fadeL)" d="M0 0h400v200H0z"/><path fill="url(#fadeB)" d="M0 0h400v200H0z"/></svg></template>
-<nav aria-label="Hauptmenü"><div class="brand"><svg class="i" aria-hidden="true"><use href="#i-hard-hat"/></svg>BaustellenPlaner</div><a href="#/start" data-nav="start"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg>Start</a><a href="#/projekte" data-nav="projekte"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Projekte</a><a href="#/aufgaben" data-nav="aufgaben"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg>Alle Aufgaben</a><a href="#/materialien" data-nav="materialien"><svg class="i" aria-hidden="true"><use href="#i-package"/></svg>Alle Materialien</a><a href="#/kalender" data-nav="kalender"><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg>Kalender</a><a href="#/mehr" data-nav="mehr"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg>Mehr</a></nav>
+<button class="ib nav-btn" id="nav-btn" aria-controls="nav"><svg class="i shut" aria-hidden="true"><use href="#i-panel-left-close"/></svg><svg class="i open" aria-hidden="true"><use href="#i-panel-left-open"/></svg></button>
+<nav id="nav" aria-label="Hauptmenü"><div class="brand"><svg class="i" aria-hidden="true"><use href="#i-hard-hat"/></svg>BaustellenPlaner</div><a href="#/start" data-nav="start"><svg class="i" aria-hidden="true"><use href="#i-house"/></svg>Start</a><a href="#/projekte" data-nav="projekte"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Projekte</a><a href="#/aufgaben" data-nav="aufgaben"><svg class="i" aria-hidden="true"><use href="#i-square-check-big"/></svg>Alle Aufgaben</a><a href="#/materialien" data-nav="materialien"><svg class="i" aria-hidden="true"><use href="#i-package"/></svg>Alle Materialien</a><a href="#/kalender" data-nav="kalender"><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg>Kalender</a><a href="#/mehr" data-nav="mehr"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg>Mehr</a></nav>
 <main id="app"></main>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
@@ -911,8 +938,8 @@ function viewProjects() {
 }
 function viewProject(p, tab) {
   const c = calc(p.steps), u = t => url('projekt', p.id, t);
-  const head = `<div class="top">${back('#/projekte')}<div class="t"><span style="font-size:14px">Projekt</span><h1>${nameOf(p, 'Ohne Namen')}</h1></div>${more('projectMenu', p.id, 'Projektmenü')}</div>
-    ${tabs([['uebersicht', 'layout-dashboard', 'Übersicht', u('uebersicht')], ['aufgaben', 'list-checks', 'Aufgaben', u('aufgaben')], ['plan', 'calendar-days', 'Plan', u('plan')], ['material', 'package', 'Material', u('material')], ['dateien', 'file', 'Dateien', u('dateien')]], tab)}`;
+  const head = `<div class="pin"><div class="top">${back('#/projekte')}<div class="t"><span style="font-size:14px">Projekt</span><h1>${nameOf(p, 'Ohne Namen')}</h1></div>${more('projectMenu', p.id, 'Projektmenü')}</div>
+    ${tabs([['uebersicht', 'layout-dashboard', 'Übersicht', u('uebersicht')], ['aufgaben', 'list-checks', 'Aufgaben', u('aufgaben')], ['plan', 'calendar-days', 'Plan', u('plan')], ['material', 'package', 'Material', u('material')], ['dateien', 'file', 'Dateien', u('dateien')]], tab)}</div>`;
   const progress = `<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:12px;font-weight:600"><span>Projektfortschritt</span><span class="num">${c.pct} %</span></div>${bar(c.pct, 'active')}</div>`;
   const addTask = fab('newTask', p.id, 'Neue Aufgabe');
   if (tab === 'uebersicht') {
@@ -947,7 +974,7 @@ function viewTask({ p, s }) {
   const inp = (l, k, ph, x = '') => `<input id="f-${l}" data-f="${k}" data-id="${esc(s.id)}" value="${esc(k === 'tags' ? s.tags.join(', ') : s[k])}" placeholder="${ph}" autocomplete="off" ${x}>`;
   const sel = (l, k, o, cls) => `<select id="f-${l}" class="${cls}" data-f="${k}" data-id="${esc(s.id)}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${s[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const list = (id, a) => `<datalist id="${id}">${[...new Set(a)].filter(Boolean).sort().map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
-  return `<div class="top">${back(url('projekt', p.id, 'aufgaben'))}<div class="t"><h1>Aufgabe</h1></div>
+  return `<div class="top">${back(url('projekt', p.id, 'aufgaben'))}<div class="t"><h1><a href="${url('projekt', p.id, 'aufgaben')}">${nameOf(p, 'Ohne Namen')}</a></h1><small class="muted">Aufgabe: <span id="top-task">${nameOf(s, 'Ohne Namen')}</span></small></div>
       <button class="ib" data-act="deleteTask" data-id="${esc(s.id)}" aria-label="Aufgabe löschen">${icon('trash-2')}</button>${more('taskMenu', s.id, 'Aufgabenmenü')}</div>
     <div class="detail split"><div><div class="card">
       <div class="title-row">${check('toggleTask', s.id, s.status === 'done', 'Erledigt')}
@@ -1781,7 +1808,7 @@ app.addEventListener('pointerdown', e => {
   // Am oberen und unteren Rand läuft die Seite mit.
   const roll = () => {
     if (!row.isConnected) return stop();
-    const d = y < 110 ? -9 : y > innerHeight - 110 ? 9 : 0;
+    const d = y < Math.max(110, (app.querySelector('.pin')?.offsetHeight || 0) + 40) ? -9 : y > innerHeight - 110 ? 9 : 0;
     if (d) { scrollBy(0, d); update(); }
     frame = requestAnimationFrame(roll);
   };
@@ -1825,6 +1852,7 @@ app.addEventListener('input', e => {
   const o = k === 'notes' ? findProject(el.dataset.id) : findStep(el.dataset.id).s;
   o[k] = k === 'tags' ? parseTags(el.value) : k === 'name' ? el.value.replace(/\n/g, ' ') : el.value;
   if (k === 'status') setStatus(o, el.value);
+  if (k === 'name') document.getElementById('top-task').innerHTML = nameOf(o, 'Ohne Namen');
   if (el.tagName === 'SELECT') commit(); else {
     save(); if ('grow' in el.dataset) grow(el);
     if (k === 'hours' || k === 'assignee') document.getElementById('f-Zeitraum').innerHTML = period(findStep(o.id).p, o);
@@ -1838,6 +1866,17 @@ document.addEventListener('keydown', e => {
   if (el) { e.preventDefault(); el.click(); }
 });
 wide.addEventListener('change', render);
+// Menü ab Tabletgröße ein- und ausklappen. Das gilt je Gerät und wird deshalb nicht mit den Projekten synchronisiert.
+const NAV_KEY = 'baustellenplaner-menue', navBtn = document.getElementById('nav-btn');
+function setNav(open) {
+  document.documentElement.classList.toggle('no-nav', !open);
+  navBtn.setAttribute('aria-expanded', open); navBtn.setAttribute('aria-label', open ? 'Menü ausblenden' : 'Menü einblenden');
+}
+try { setNav(localStorage.getItem(NAV_KEY) !== 'zu'); } catch { setNav(true); }
+navBtn.addEventListener('click', () => {
+  const open = document.documentElement.classList.contains('no-nav'); setNav(open); render();
+  try { localStorage.setItem(NAV_KEY, open ? 'auf' : 'zu'); } catch (e) { console.error(e); }
+});
 window.addEventListener('hashchange', () => { if (dlg.open) dlg.close(); render(); });
 document.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) visited++; });
 // Änderungen aus einem zweiten Tab übernehmen
