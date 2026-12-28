@@ -269,6 +269,20 @@
   .cal .out { color: var(--color-text-secondary); }
   .cal .now { color: var(--color-primary); font-weight: 600; }
   .cal [aria-pressed=true] { border-color: var(--color-primary); }
+  /* Wochenansicht: am Handy Tage untereinander, ab Tabletgröße als sieben Spalten */
+  .days { list-style: none; margin: 4px 0 0; padding: 0; }
+  .days > li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .days .day { flex: none; width: 40px; text-align: center; }
+  .days .day small { display: block; color: var(--color-text-secondary); font-size: 13px; }
+  .days .day b { display: grid; place-items: center; width: 32px; height: 32px; margin: 2px auto 0; border-radius: 50%; font-weight: 600; }
+  .days .now .day b { background: var(--color-primary); }
+  .days .todo { flex: 1; min-width: 0; display: grid; gap: 6px; align-content: center; }
+  .days .todo a { display: block; min-height: 44px; padding: 6px 10px; border-radius: 8px; background: var(--color-card); border-left: 4px solid var(--color-primary); font-size: 14.5px; line-height: 1.3; overflow-wrap: anywhere; hyphens: auto; }
+  .days .todo a:hover { background: #3D4C62; }
+  .days .todo .work { border-color: var(--color-info); } .days .todo .done { border-color: var(--color-success); }
+  .days .todo .done > span { color: var(--color-text-secondary); text-decoration: line-through; }
+  .days .todo small { display: block; color: var(--color-text-secondary); font-size: 12.5px; }
+  .days .none { color: var(--color-text-secondary); font-size: 14px; }
   .dots { display: flex; gap: 3px; height: 6px; }
   .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-primary); }
   .dots i.work { background: var(--color-info); } .dots i.done { background: var(--color-success); }
@@ -369,6 +383,12 @@
     .halves > .side > :first-child { margin-top: 0; }
     .lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
     .lists > :only-child { grid-column: 1 / -1; }
+    .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .days > li { display: block; min-height: 300px; padding: 0 4px; border-top: 0; }
+    .days > li + li { border-left: 1px solid var(--line); }
+    .days .day { width: auto; margin-bottom: 10px; }
+    .days .todo a { padding: 6px 7px; font-size: 13.5px; }
+    .days .none { display: none; }
   }
   @media (min-width: 900px) {
     body { padding-left: 220px; }
@@ -866,6 +886,10 @@ const sortedTasks = () => state.projects.flatMap(projectTasks).sort(byDate);
 // ---------- Zustand der Oberfläche ----------
 let state = load();
 let filter = 'all', planView = 'ablauf', matFilter = 'all', shopFilter = 'all', calMonth = today().slice(0, 7), calDay = today();
+// Monat oder Woche im Kalender, je Gerät gemerkt
+const CAL_KEY = 'baustellenplaner-kalender';
+let calView = 'monat';
+try { if (localStorage.getItem(CAL_KEY) === 'woche') calView = 'woche'; } catch { /* Speicher gesperrt */ }
 let route = [], lastHash = null, visited = 0;
 const app = document.getElementById('app');
 const wide = matchMedia('(min-width: 1400px)');
@@ -1081,7 +1105,7 @@ function viewShops() {
     : empty('store', 'Noch keine Läden.', `<button class="btn primary" data-act="newShop">${icon('plus')}Neuer Laden</button>`));
 }
 function viewSchedule(tab) {
-  const all = sortedTasks(), head = rootTop('Terminplan') + tabs([['liste', 'list', 'Liste', '#/kalender/liste'], ['bauzeitenplan', 'chart-gantt', 'Bauzeitenplan', '#/kalender/bauzeitenplan'], ['kalenderplan', 'calendar-days', 'Kalenderplan', '#/kalender/kalenderplan'], ['monat', 'layout-dashboard', 'Monat', '#/kalender/monat']], tab);
+  const all = sortedTasks(), head = rootTop('Terminplan') + tabs([['liste', 'list', 'Liste', '#/kalender/liste'], ['bauzeitenplan', 'chart-gantt', 'Bauzeitenplan', '#/kalender/bauzeitenplan'], ['kalenderplan', 'calendar-days', 'Kalenderplan', '#/kalender/kalenderplan'], ['monat', 'layout-dashboard', 'Kalender', '#/kalender/monat']], tab);
   const plus = fab('newTask', '', 'Neue Aufgabe');
   if (tab === 'liste') {
     const t = today(), su = addDays(monday(t), 6), g = { 'Überfällig': [], 'Heute': [], 'Diese Woche': [], 'Später': [], 'Ohne Termin': [] };
@@ -1092,19 +1116,33 @@ function viewSchedule(tab) {
     return head + (h || empty('calendar-days', 'Keine offenen Aufgaben.')) + plus;
   }
   if (tab === 'monat') {
-    const first = calMonth + '-01', from = monday(first), next = addDays(first, 32).slice(0, 7), n = Math.ceil(diff(from, next + '-01') / 7) * 7;
     const on = d => all.filter(({ s }) => s.start && s.start <= d && s.end >= d);
+    const chip = (k, l) => `<button data-act="calView" data-id="${k}" aria-pressed="${calView === k}">${l}</button>`;
+    const pick = `<div class="chips">${chip('monat', 'Monat')}${chip('woche', 'Woche')}</div>`;
+    if (calView === 'woche') return head + pick + weekPlan(on) + plus;
+    const first = calMonth + '-01', from = monday(first), next = addDays(first, 32).slice(0, 7), n = Math.ceil(diff(from, next + '-01') / 7) * 7;
     const cells = Array.from({ length: n }, (_, i) => {
       const d = addDays(from, i), l = on(d);
       return `<button data-act="calDay" data-id="${d}" aria-pressed="${d === calDay}" class="${d.slice(0, 7) !== calMonth ? 'out' : ''} ${d === today() ? 'now' : ''}" aria-label="${fmt(d, { day: 'numeric', month: 'long' })}, ${l.length} Aufgaben">${+d.slice(8)}<span class="dots">${l.slice(0, 4).map(x => `<i class="${x.s.status}"></i>`).join('')}</span><span class="names">${l.slice(0, l.length > 3 ? 2 : 3).map(x => `<span class="${x.s.status}">${nameOf(x.s, 'Ohne Namen')}</span>`).join('')}${l.length > 3 ? `<span class="rest">+ ${l.length - 2} weitere</span>` : ''}</span></button>`;
     }).join('');
     const l = on(calDay);
-    return head + `<div class="halves"><div class="card">${monthHead(first)}
+    return head + pick + `<div class="halves"><div class="card">${monthHead(first)}
       <div class="cal">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<small>${x}</small>`).join('')}${cells}</div></div>
       <div class="side"><div class="group">${fmt(calDay, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
       <div class="stack cols">${l.map(x => taskCard(x, true)).join('')}</div>${l.length ? '' : '<p class="muted">Keine Aufgaben an diesem Tag.</p>'}</div></div>` + plus;
   }
   return head + (tab === 'bauzeitenplan' ? hourPlan(all, true) : gantt(all, true)) + plus;
+}
+// Die Woche des gewählten Tags mit allen Aufgaben je Tag
+function weekPlan(on) {
+  const from = monday(calDay), to = addDays(from, 6), year = from.slice(0, 4) !== to.slice(0, 4);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(from, i), l = on(d);
+    return `<li class="${d === today() ? 'now' : ''}"><div class="day" role="img" aria-label="${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}"><small>${WEEKDAYS[i]}</small><b>${+d.slice(8)}</b></div>
+      <div class="todo">${l.map(({ p, s }) => `<a class="${s.status}" href="${url('aufgabe', s.id)}"><span>${nameOf(s, 'Ohne Namen')}</span><small>${nameOf(p, 'Ohne Namen')}</small></a>`).join('') || '<span class="none">Keine Aufgaben</span>'}</div></li>`;
+  }).join('');
+  return `<div class="card"><div class="cal-h"><button class="ib" data-act="calWeek" data-id="-1" aria-label="Vorige Woche">${icon('chevron-left')}</button><h2>KW ${week(from)}<small class="muted" style="display:block;font-size:14px;font-weight:400">${(year ? dLong : dShort)(from)} – ${dLong(to)}</small></h2><button class="ib" data-act="calWeek" data-id="1" aria-label="Nächste Woche">${icon('chevron-right')}</button></div>
+    <ul class="days">${days}</ul></div>`;
 }
 const monthHead = first => `<div class="cal-h"><button class="ib" data-act="calMove" data-id="-1" aria-label="Voriger Monat">${icon('chevron-left')}</button><h2>${fmt(first, { month: 'long', year: 'numeric' })}</h2><button class="ib" data-act="calMove" data-id="1" aria-label="Nächster Monat">${icon('chevron-right')}</button></div>`;
 // Monatskalender mit den Arbeitsstunden je Tag, der Balken zeigt den verplanten Anteil
@@ -1662,6 +1700,8 @@ const A = {
   planView: id => { planView = id; render(); },
   calDay: id => { calDay = id; if (id.slice(0, 7) !== calMonth) calMonth = id.slice(0, 7); render(); },
   calMove: n => { calMonth = (+n > 0 ? addDays(calMonth + '-01', 32) : addDays(calMonth + '-01', -1)).slice(0, 7); calDay = calMonth === today().slice(0, 7) ? today() : calMonth + '-01'; render(); },
+  calView: id => { calView = id; try { localStorage.setItem(CAL_KEY, id); } catch { /* gilt dann nur bis zum Neuladen */ } render(); },
+  calWeek: n => { const d = addDays(monday(calDay), 7 * n); A.calDay(d === monday(today()) ? today() : d); },
   ganttToday: () => { const g = app.querySelector('.gantt'); g.scrollTo({ left: g.dataset.left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
   addMenu: () => menu('Hinzufügen', [['house', 'Neues Projekt', () => A.newProject()], ['list-checks', 'Neue Aufgabe', () => A.newTask('')], ...(allTasks().length ? [['package', 'Neues Material', () => A.newMat('')]] : [])]),
 
