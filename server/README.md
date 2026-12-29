@@ -13,21 +13,19 @@ Ein kleiner Dienst auf dem TrueNAS hält den gemeinsamen Stand. Die Geräte meld
 
 Der Planer braucht eine Adresse mit HTTPS, zum Beispiel `planer.example.de`.
 
-**Es läuft schon ein Webserver, der von außen erreichbar ist (nginx):** Subdomain beim DNS-Anbieter auf dieselbe Adresse wie die vorhandene Website zeigen lassen, dann auf dem Webserver:
+**Es läuft schon ein Apache, der von außen erreichbar ist:** Subdomain beim DNS-Anbieter auf dieselbe Adresse wie die vorhandene Website zeigen lassen, dann auf dem Webserver als eigene Datei in `/etc/apache2/sites-available/`. Unbekannte Namen landen beim alphabetisch ersten Eintrag, der Dateiname sollte deshalb hinter den vorhandenen Seiten einsortiert sein.
 
-```nginx
-server {
-    listen 80;
-    server_name planer.example.de;
-    client_max_body_size 100m;   # sonst scheitern Fotos über 1 MB
-    location / {
-        proxy_pass http://IP-DES-TRUENAS:8095;
-        proxy_read_timeout 90s;
-    }
-}
+```apache
+<VirtualHost *:80>
+    ServerName planer.example.de
+    ProxyPreserveHost On
+    ProxyPass /.well-known/acme-challenge/ !
+    ProxyPass / http://IP-DES-TRUENAS:8095/ timeout=90
+    ProxyPassReverse / http://IP-DES-TRUENAS:8095/
+</VirtualHost>
 ```
 
-Danach `sudo nginx -t && sudo systemctl reload nginx` und `sudo certbot --nginx -d planer.example.de` für das Zertifikat.
+Danach die Module `proxy` und `proxy_http` und die Seite einschalten, mit `sudo apachectl configtest` prüfen, Apache neu laden und mit `sudo certbot --apache -d planer.example.de` das Zertifikat holen. Bei nginx zusätzlich `client_max_body_size 100m;` setzen, sonst scheitern größere Fotos.
 
 **Es läuft schon ein Cloudflare Tunnel:** dort eine Route vom Typ „Published application“ mit der Subdomain und der Service URL `http://IP-DES-TRUENAS:8095` anlegen.
 
