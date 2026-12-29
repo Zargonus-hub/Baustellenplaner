@@ -1,0 +1,144 @@
+# Live-Synchronisation für den Baustellenplaner auf TrueNAS (ab 24.10)
+# Apps > Discover Apps > drei Punkte > Install via YAML. Anleitung: server/README.md
+#
+# Trage unten dein Passwort ein. Die ausgefüllte Datei gehört NICHT ins Repo, es ist öffentlich.
+services:
+  planer:
+    image: node:24-alpine
+    restart: unless-stopped
+    environment:
+      # Eigenes langes Passwort, mindestens 16 Zeichen. Dasselbe gibst du später im Planer ein.
+      PASSWORT: "HIER-EIGENES-PASSWORT"
+    ports:
+      # Port auf dem TrueNAS, den dein Webserver oder Tunnel anspricht. Am Router nicht freigeben.
+      - "8095:8080"
+    volumes:
+      - daten:/daten
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    command:
+      - node
+      - -e
+      # Der ganze Dienst. Im Code steht kein Dollarzeichen, weil Compose es als Variable lesen würde.
+      - |
+        const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+        const DIR = process.env.DATEN || '/daten', PORT = +(process.env.PORT || 8080), KEEP = 30, WAIT = 25000;
+        const MAX_STATE = 20e6, MAX_FILE = 95e6;
+        const PASS = process.env.PASSWORT || '';
+        if (PASS.length < 16 || PASS === 'HIER-EIGENES-PASSWORT') {
+          console.error('Bitte in der YAML-Datei ein eigenes PASSWORT mit mindestens 16 Zeichen eintragen.');
+          process.exit(1);
+        }
+        const hash = x => crypto.createHash('sha256').update(x).digest();
+        const secret = hash('Bearer ' + encodeURIComponent(PASS));
+        const STATE = path.join(DIR, 'stand.json'), FILES = path.join(DIR, 'anhaenge'), OLD = path.join(DIR, 'sicherung');
+        for (const d of [FILES, OLD]) fs.mkdirSync(d, { recursive: true });
+        // Dateiname eines Anhangs: Kennung, Punkt, kodierter Typ
+        const files = new Map();
+        for (const n of fs.readdirSync(FILES)) {
+          if (n.endsWith('.tmp')) fs.unlinkSync(path.join(FILES, n));
+          else files.set(n.split('.')[0], n);
+        }
+        // Ist die Datei beschädigt, startet der Dienst nicht, statt mit leerem Stand weiterzumachen.
+        let rev = '', text = '';
+        if (fs.existsSync(STATE)) { text = fs.readFileSync(STATE, 'utf8'); rev = JSON.parse(text).rev; }
+        const waiting = new Set();
+
+        function writeSafe(file, data) {
+          const fd = fs.openSync(file + '.tmp', 'w');
+          try { fs.writeFileSync(fd, data); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+          fs.renameSync(file + '.tmp', file);
+        }
+        // Vor der ersten Änderung des Tages wird der alte Stand aufgehoben.
+        function backup() {
+          const f = path.join(OLD, new Date().toISOString().slice(0, 10) + '.json');
+          if (!text || fs.existsSync(f)) return;
+          writeSafe(f, text);
+          const all = fs.readdirSync(OLD).filter(n => n.endsWith('.json')).sort();
+          for (const n of all.slice(0, -KEEP)) fs.unlinkSync(path.join(OLD, n));
+        }
+        function read(req, max) {
+          return new Promise((ok, no) => {
+            const parts = []; let size = 0;
+            req.on('data', c => { size += c.length; if (size > max) { no(Object.assign(new Error('zu gross'), { code: 413 })); req.destroy(); } else parts.push(c); });
+            req.on('end', () => ok(Buffer.concat(parts)));
+            req.on('error', no); req.on('close', () => no(new Error('abgebrochen')));
+          });
+        }
+        function send(res, code, body, type) {
+          if (res.writableEnded || res.destroyed) return;
+          res.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8' });
+          res.end(body === undefined ? undefined : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+        }
+
+        async function handle(req, res) {
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, If-Match');
+          res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, OPTIONS');
+          res.setHeader('Access-Control-Max-Age', '86400');
+          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          if (req.method === 'OPTIONS') return send(res, 204);
+          const url = new URL(req.url, 'http://x'), p = url.pathname, get = req.method === 'GET', put = req.method === 'PUT';
+          if (get && p === '/') return send(res, 200, 'Baustellenplaner-Sync laeuft.', 'text/plain; charset=utf-8');
+          if (!crypto.timingSafeEqual(hash(req.headers.authorization || ''), secret)) {
+            await new Promise(ok => setTimeout(ok, 1000));
+            return send(res, 401, { error: 'Passwort falsch' });
+          }
+          if (get && p === '/v1/stand') return send(res, 200, text || { rev: '', data: null });
+          // Antwortet, sobald es einen neueren Stand gibt, spätestens nach 25 Sekunden.
+          if (get && p === '/v1/warten') {
+            if (url.searchParams.get('rev') !== rev) return send(res, 200, { rev });
+            const done = () => { clearTimeout(timer); waiting.delete(done); send(res, 200, { rev }); };
+            const timer = setTimeout(done, WAIT);
+            waiting.add(done); res.on('close', () => { clearTimeout(timer); waiting.delete(done); });
+            return;
+          }
+          if (put && p === '/v1/stand') {
+            let data; const raw = await read(req, MAX_STATE);
+            try { data = JSON.parse(raw); } catch { return send(res, 400, { error: 'kein JSON' }); }
+            if (!data || !Array.isArray(data.projects)) return send(res, 400, { error: 'Format' });
+            // Nur wer den aktuellen Stand kennt, darf ihn ersetzen. Sonst führt das Gerät erst zusammen.
+            if ((req.headers['if-match'] || '') !== rev) return send(res, 409, { rev });
+            const next = crypto.randomUUID(), out = JSON.stringify({ rev: next, data });
+            backup(); writeSafe(STATE, out); text = out; rev = next;
+            send(res, 200, { rev });
+            for (const f of [...waiting]) f();
+            return;
+          }
+          if (get && p === '/v1/anhaenge') return send(res, 200, [...files.keys()]);
+          if (p.startsWith('/v1/anhaenge/') && (get || put)) {
+            const id = p.slice(13);
+            if (id.length > 64 || id.replace(/[A-Za-z0-9_-]/g, '') || !id) return send(res, 400, { error: 'Kennung' });
+            if (get) {
+              const n = files.get(id); if (!n) return send(res, 404, { error: 'fehlt' });
+              return send(res, 200, await fs.promises.readFile(path.join(FILES, n)), decodeURIComponent(n.slice(id.length + 1)) || 'application/octet-stream');
+            }
+            const body = await read(req, MAX_FILE);
+            if (!files.has(id)) {
+              const type = String(req.headers['content-type'] || '').slice(0, 60), n = id + '.' + encodeURIComponent(type);
+              writeSafe(path.join(FILES, n), body); files.set(id, n);
+            }
+            return send(res, 200, { id });
+          }
+          send(res, 404, { error: 'unbekannt' });
+        }
+        http.createServer((req, res) => handle(req, res).catch(e => {
+          if (e.message !== 'abgebrochen') console.error(e.message);
+          send(res, e.code === 413 ? 413 : 500, { error: e.code === 413 ? 'zu gross' : 'Fehler auf dem Server' });
+        })).listen(PORT, () => console.log('Baustellenplaner-Sync laeuft auf Port ' + PORT));
+
+  # Nur falls noch nichts anderes die Domain mit deinem Netz verbindet: Cloudflare Tunnel, ohne Portfreigabe am Router.
+  # Dafür die Rauten vor den folgenden Zeilen entfernen.
+  # tunnel:
+  #   image: cloudflare/cloudflared:latest
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run
+  #   environment:
+  #     # Token aus Cloudflare, die lange Zeichenfolge, die mit eyJ beginnt
+  #     TUNNEL_TOKEN: "HIER-CLOUDFLARE-TOKEN"
+
+volumes:
+  daten:

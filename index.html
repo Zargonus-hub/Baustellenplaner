@@ -576,16 +576,17 @@ function normalize(d) {
     })),
   };
 }
+let hadData = false; // Ob dieses Gerät lesbare Daten hatte
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return normalize(JSON.parse(raw));
+    if (raw) { const d = normalize(JSON.parse(raw)); hadData = true; return d; }
   } catch (e) { console.error(e); }
   return normalize({ projects: [] });
 }
 function save() {
   state.projects.forEach(plan);
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); liveTouch(); return true; }
   catch (e) { console.error(e); toast('Speichern fehlgeschlagen. Der Speicher des Browsers ist voll oder gesperrt.'); return false; }
 }
 function dayHoursOf(v) { const n = num(v); return n > 0 && n <= 24 ? n : PLAN.dayHours; }
@@ -1283,13 +1284,14 @@ function viewMore() {
       <a href="#/laeden">${icon('store')}<span>Läden<small>Anlegen, umbenennen und löschen</small></span></a>
       ${r('editUser', 'user', 'Dein Name', state.user ? esc(state.user) : 'Für die Begrüßung und die Zuständigkeit')}
       ${r('editFields', 'sliders-horizontal', 'Felder der Aufgabe', state.hidden.length ? 'Ausgeblendet: ' + state.hidden.map(k => OPTIONAL[k]).join(', ') : 'Felder ein- und ausblenden')}
-      ${r('sync', 'refresh-cw', 'Synchronisieren', syncInfo())}
+      ${r('live', 'refresh-cw', 'Live-Synchronisation', liveInfo())}
+      ${r('sync', 'refresh-cw', 'Über Netzlaufwerk synchronisieren', syncInfo())}
       ${syncMeta.dir ? r('syncSetup', 'sliders-horizontal', 'Ordner für die Synchronisation', `„${esc(syncMeta.dir.name)}“, ändern oder trennen`) : ''}
       ${canInstall() ? r('install', 'smartphone', 'Als App installieren', 'Mit eigenem Symbol und ohne Browserleiste starten') : ''}
       ${r('exportData', 'download', 'Export', 'Alle Daten und Anhänge als Datei sichern')}
       ${r('importData', 'upload', 'Import', 'Gesicherte Datei laden')}
       ${r('print', 'printer', 'Projekte drucken', 'Übersicht aller Projekte mit Kosten')}</div>
-    <p class="hint">Offene Kosten enthalten nur Material, das noch nicht als eingekauft markiert ist. Alle Daten und Anhänge liegen in diesem Browser. Mit Synchronisieren gleichst du sie über eine Datei auf deinem Netzlaufwerk mit anderen Geräten ab.</p>
+    <p class="hint">Offene Kosten enthalten nur Material, das noch nicht als eingekauft markiert ist. Alle Daten und Anhänge liegen in diesem Browser. Andere Geräte gleichst du automatisch über deinen eigenen Server ab oder von Hand über eine Datei auf deinem Netzlaufwerk.</p>
     <p class="hint keys">Tastenkürzel: N legt etwas Neues an, 1 bis 6 wechseln zwischen den Menüpunkten, Esc schließt ein Fenster.</p></div>`;
 }
 
@@ -1641,6 +1643,171 @@ async function pickFolder() {
   Object.assign(syncMeta, { dir }); await saveSync(); await syncFolder();
 }
 
+// ---------- Live-Synchronisation ----------
+// Ein kleiner Dienst auf dem eigenen Server (server/truenas.yaml) hält den gemeinsamen Stand. Jedes Gerät führt ihn wie oben mit merge3 zusammen.
+// live: { url, key, base, rev }. base ist der letzte gemeinsame Stand und wird immer erst nach den eigenen Daten gespeichert.
+const LIVE_KEY = '_live';
+let live = null, liveStatus = '', liveWake = null, liveAbort = null, liveStale = false, liveChanged = false, liveTold = '';
+const liveSnap = d => ({ ...snapshot(d), user: '' }); // Der eigene Name gilt je Gerät.
+const pause = ms => new Promise(ok => setTimeout(ok, ms));
+const liveHost = () => { try { return new URL(live.url).host; } catch { return ''; } };
+const liveInfo = () => !live ? 'Geräte über deinen eigenen Server automatisch abgleichen' : `${esc(liveHost())}: ${liveStatus || 'verbindet …'}`;
+function setLive(t) { if (t === liveStatus) return; liveStatus = t; if (route[0] === 'mehr' && !dlg.open) render(); }
+const saveLive = () => putBlob(LIVE_KEY, live);
+async function liveFetch(path, opt = {}, cfg = live) {
+  const { wait = 30000, headers, ...rest } = opt, c = new AbortController(), t = setTimeout(() => c.abort(), wait);
+  if (path.startsWith('/v1/warten')) liveAbort = c;
+  try {
+    const r = await fetch(cfg.url + path, { ...rest, cache: 'no-store', signal: c.signal, headers: { ...headers, Authorization: 'Bearer ' + encodeURIComponent(cfg.key) } });
+    if (!r.ok && r.status !== 409) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+    return { status: r.status, body: /json/.test(r.headers.get('Content-Type')) ? await r.json() : await r.blob() };
+  } finally { clearTimeout(t); if (liveAbort === c) liveAbort = null; }
+}
+// Überträgt einen Stand in die vorhandenen Objekte, damit offene Fenster und laufende Aktionen weiter auf dieselbe Aufgabe zeigen.
+function patch(t, s) {
+  for (const k of Object.keys(t)) if (!(k in s)) delete t[k];
+  for (const [k, v] of Object.entries(s)) {
+    const old = t[k];
+    if (Array.isArray(v) && Array.isArray(old)) {
+      const ids = new Map(old.filter(x => x?.id).map(x => [x.id, x]));
+      old.splice(0, old.length, ...v.map(x => x && ids.has(x.id) ? patch(ids.get(x.id), x) : x));
+    } else t[k] = v;
+  }
+  return t;
+}
+const typingIn = () => app.contains(document.activeElement) && document.activeElement.matches('input, textarea');
+// Zeichnet neu, aber nicht mitten in einer Eingabe. Dann folgt es nach dem Verlassen des Feldes.
+function showRemote() { if (dlg.open || typingIn()) liveStale = true; else { liveStale = false; render(); } }
+const catchUp = () => setTimeout(() => { if (liveStale) showRemote(); }, 150);
+app.addEventListener('focusout', catchUp); dlg.addEventListener('close', catchUp);
+const liveBusy = () => syncBusy || dlg.open || dlgClose || document.documentElement.classList.contains('dragging');
+
+// Ein Abgleich: Stand holen, zusammenführen, Abweichungen hochladen.
+async function liveCycle(have) {
+  for (let i = 0; i < 8; i++) {
+    liveChanged = false;
+    const got = (await liveFetch('/v1/stand')).body, cfg = live;
+    if (!cfg) return;
+    if (typeof got?.rev !== 'string') throw new Error('Kein Sync-Dienst');
+    while (liveBusy()) await pause(250);
+    if (live !== cfg) return;
+    // Ab hier bis zum Speichern ohne Pause, damit keine Eingabe verloren geht.
+    const local = liveSnap(state), remote = got.data ? liveSnap(got.data) : null, info = { conflicts: 0 };
+    let base = remote && live.base ? liveSnap(live.base) : null;
+    if (!base && !state.projects.length && !state.shops.length) base = local;
+    const merged = remote ? liveSnap(merge3(base || undefined, local, remote, info)) : local;
+    if (!same(merged, local)) {
+      const before = projectList(state), old = structuredClone(state);
+      patch(state, normalize({ ...structuredClone(merged), user: state.user }));
+      if (!save()) { patch(state, old); throw new Error('Speicher voll'); }
+      liveChanged = false; showRemote();
+      const keep = new Set(projectList(state)); dropBlobs(before.filter(x => !keep.has(x)));
+    }
+    if (remote) { live.base = remote; live.rev = got.rev; await saveLive(); }
+    if (remote && same(merged, remote)) return liveFiles(merged, have);
+    await liveFiles(merged, have);
+    const res = await liveFetch('/v1/stand', { method: 'PUT', body: JSON.stringify(merged), headers: { 'Content-Type': 'application/json', 'If-Match': got.rev } });
+    if (live !== cfg) return;
+    if (res.status === 409) continue; // Ein anderes Gerät war schneller.
+    live.base = merged; live.rev = res.body.rev; await saveLive();
+    return;
+  }
+}
+const projectList = d => d.projects.flatMap(projectFiles);
+// Anhänge werden einzeln übertragen, damit der gemeinsame Stand klein bleibt.
+async function liveFiles(data, have) {
+  if (!have.ready) { for (const id of (await liveFetch('/v1/anhaenge')).body) have.add(id); have.ready = true; }
+  const types = new Map([...data.projects, ...data.projects.flatMap(p => p.steps)].flatMap(o => o.files).map(f => [f.id, f.type]));
+  let added = false;
+  for (const id of projectList(data)) {
+    if (have.done.has(id)) continue;
+    const b = await getBlob(id);
+    if (b && !have.has(id)) {
+      if (b.size > 95e6) { if (liveTold !== id) { liveTold = id; toast('Ein Anhang ist zu groß für die Live-Synchronisation und bleibt nur auf diesem Gerät.'); } continue; }
+      setLive('überträgt Anhänge …');
+      await liveFetch('/v1/anhaenge/' + encodeURIComponent(id), { method: 'PUT', body: b, wait: 6e5 }); have.add(id);
+    } else if (!b) {
+      setLive('überträgt Anhänge …');
+      let r;
+      try { r = await liveFetch('/v1/anhaenge/' + encodeURIComponent(id), { wait: 6e5 }); }
+      catch (e) { if (e.status === 404) continue; throw e; } // Das andere Gerät lädt ihn noch hoch.
+      await putBlob(id, new Blob([r.body], { type: types.get(id) || r.body.type })); have.add(id); added = true;
+    }
+    have.done.add(id);
+  }
+  if (added) showRemote();
+}
+// Wartet auf eine eigene Änderung, das Wiedereinschalten des Geräts oder das Ende der Zeit.
+function liveSleep(ms) { return new Promise(ok => { const t = setTimeout(done, ms); function done() { clearTimeout(t); liveWake = null; ok(); } liveWake = done; }); }
+function liveTouch() { liveChanged = true; liveAbort?.abort(); }
+async function liveSession() {
+  // Ein anderer Tab kann inzwischen abgeglichen haben, deshalb den gemeinsamen Stand neu lesen.
+  const cfg = await getBlob(LIVE_KEY); if (!cfg || !live) { live = null; return; }
+  live = cfg;
+  let have, fails = 0;
+  while (live) {
+    if (have?.url !== live.url) have = Object.assign(new Set(), { url: live.url, done: new Set() });
+    try {
+      await liveCycle(have); fails = 0; setLive('verbunden, alles aktuell');
+      if (!live || document.hidden && !liveChanged) return;
+      if (!liveChanged) {
+        try { await liveFetch('/v1/warten?rev=' + encodeURIComponent(live.rev), { wait: 40000 }); }
+        catch (e) { if (e.name !== 'AbortError') throw e; }
+      }
+      if (liveChanged && !document.hidden) await pause(700); // Tippen bündeln
+    } catch (e) {
+      if (!live) return;
+      console.error(e); fails++; have.ready = false;
+      setLive(e.status === 401 ? 'Passwort stimmt nicht' : e.message === 'Speicher voll' ? 'Speicher dieses Geräts ist voll' : e.message === 'Kein Sync-Dienst' ? 'unter der Adresse antwortet ein anderer Dienst' : 'nicht erreichbar, wird erneut versucht');
+      if (document.hidden) return;
+      await liveSleep(e.status === 401 ? 60000 : Math.min(30000, 1500 * 2 ** fails));
+    }
+  }
+}
+// Nur ein sichtbarer Tab gleicht ab. Die anderen bekommen die Änderungen über das storage-Ereignis.
+let liveOn = false;
+async function liveRun() {
+  if (liveOn) return; liveOn = true;
+  try {
+    while (live) {
+      if (document.hidden) { await liveSleep(2 ** 31 - 1); continue; }
+      await (navigator.locks ? navigator.locks.request('baustellenplaner-live', liveSession) : liveSession());
+    }
+  } catch (e) { console.error(e); setLive('angehalten, bitte Seite neu laden'); }
+  finally { liveOn = false; }
+}
+document.addEventListener('visibilitychange', () => { liveWake?.(); liveAbort?.abort(); });
+window.addEventListener('online', () => liveWake?.());
+async function liveConnect(d) {
+  let url = d.url.trim().replace(/\/+$/, ''); if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  const cfg = { url, key: d.key.trim(), base: null, rev: '' };
+  toast('Verbinde …');
+  let got;
+  try { new URL(url); got = (await liveFetch('/v1/stand', {}, cfg)).body; if (typeof got?.rev !== 'string') throw new Error('Kein Sync-Dienst'); }
+  catch (e) {
+    console.error(e);
+    toast(e.status === 401 ? 'Das Passwort stimmt nicht.' : 'Der Server ist unter dieser Adresse nicht erreichbar. Prüfe Adresse und Tunnel.');
+    return liveForm(d);
+  }
+  if (live?.url === url) cfg.base = live.base;
+  else if (state.projects.length && got.data?.projects?.length) {
+    const c = await choose('Erste Synchronisation', 'Auf diesem Gerät und auf dem Server gibt es schon Projekte.', [
+      ['layers', 'Beides zusammenführen', 'Alle Projekte bleiben erhalten, doppelte kannst du danach löschen'],
+      ['download', 'Stand vom Server übernehmen', 'Die Projekte auf diesem Gerät werden ersetzt']]);
+    if (c < 0) return;
+    if (c === 1) cfg.base = liveSnap(state);
+  }
+  live = cfg; liveStatus = ''; await saveLive(); toast('Live-Synchronisation ist eingeschaltet.'); render(); liveWake?.(); liveAbort?.abort(); liveRun();
+}
+const liveForm = (d = {}) => form('Live-Synchronisation', [['url', 'Adresse deines Servers', 'text', d.url || '', 'planer.meine-domain.de'], ['key', 'Passwort', 'password', d.key || '']], 'Verbinden', liveConnect, null,
+  'Adresse und Passwort sind auf allen Geräten gleich. Danach erscheinen Änderungen nach wenigen Sekunden auf den anderen Geräten. Ohne Internet arbeitest du normal weiter, der Abgleich folgt später.');
+getBlob(LIVE_KEY).then(async m => {
+  if (!m || live) return;
+  // Hat der Browser die Projekte gelöscht, darf das nicht als Löschung auf den Server gehen.
+  if (!hadData) { m.base = null; await putBlob(LIVE_KEY, m); }
+  live = m; if (route[0] === 'mehr' && !dlg.open) render(); liveRun();
+}).catch(e => console.error(e));
+
 // ---------- Als App installieren ----------
 // Chrome und Edge bieten die Installation selbst an, sonst zeigt der Planer die Schritte dafür.
 let installPrompt = null;
@@ -1668,6 +1835,10 @@ const A = {
     const e = installPrompt; installPrompt = null; // Der Browser erlaubt jede Abfrage nur einmal.
     await e.prompt();
   },
+  live: () => live ? menu('Live-Synchronisation', [
+    ['refresh-cw', 'Jetzt abgleichen', () => { liveTouch(); liveWake?.(); toast('Wird abgeglichen.'); }],
+    ['pencil', 'Adresse oder Passwort ändern', () => liveForm(live)],
+    ['trash-2', 'Auf diesem Gerät ausschalten', async () => { live = null; liveStatus = ''; liveWake?.(); liveAbort?.abort(); await store('readwrite', s => s.delete(LIVE_KEY)); render(); toast('Ausgeschaltet. Deine Daten bleiben auf diesem Gerät und auf dem Server.'); }, 'danger']]) : liveForm(),
   sync: () => runSync(async () => {
     if (syncMeta.dir) return syncFolder();
     if (!window.showDirectoryPicker) return syncManual();
@@ -1983,7 +2154,7 @@ navBtn.addEventListener('click', () => {
 window.addEventListener('hashchange', () => { if (dlg.open) dlg.close(); render(); });
 document.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) visited++; });
 // Änderungen aus einem zweiten Tab übernehmen
-window.addEventListener('storage', e => { if (e.key === STORAGE_KEY && !dlg.open) { state = load(); render(); } });
+window.addEventListener('storage', e => { if (e.key === STORAGE_KEY && e.newValue) { patch(state, load()); showRemote(); liveTouch(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !dlg.open && !app.contains(document.activeElement)) render(); });
 document.fonts?.ready.then(() => app.querySelectorAll('[data-grow]').forEach(grow));
 render();
