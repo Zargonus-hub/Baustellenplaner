@@ -172,6 +172,39 @@
   .file span { padding: 0 8px; max-height: 2.9em; overflow: hidden; }
   .file.add:hover { background: #3E4E66; }
 
+  /* Projektbeschreibung: Vorschau in der Übersicht und Seite zum Schreiben */
+  .about { display: block; }
+  .about .cutter { max-height: 380px; overflow: hidden; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+  .about .cutter > * { grid-column: 1 / -1; }
+  .about .cutter > .half { grid-column: auto; }
+  .about .cutter.cut { -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  .about h3 { font-size: 17px; }
+  .about p { white-space: pre-wrap; }
+  .about img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; background: var(--color-card); }
+  .about small { display: block; margin-top: 4px; font-size: 13px; color: var(--color-text-secondary); }
+  .about .link { margin-top: 8px; }
+  .about-head { position: sticky; top: 0; z-index: 12; background: var(--color-background); max-width: 860px; }
+  .about-head .top { position: static; }
+  .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .tools .btn { padding: 6px 4px; font-size: 13px; gap: 6px; background: var(--color-surface); }
+  .tools .btn .i { width: 18px; height: 18px; }
+  @media (max-width: 479.98px) { .tools .btn { flex-direction: column; gap: 2px; min-height: 52px; } }
+  .blocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 14px; max-width: 860px; }
+  .blk { grid-column: 1 / -1; min-width: 0; scroll-margin: 170px 0 110px; }
+  .blk.half { grid-column: auto; }
+  .blk .row { display: flex; align-items: flex-start; }
+  .blk textarea, .blk input:not([type=checkbox]) { flex: 1; min-width: 0; background: none; padding-inline: 8px; }
+  .blk textarea { overflow: hidden; line-height: 1.55; }
+  .blk textarea.h { font-size: 20px; font-weight: 600; line-height: 1.3; }
+  .blk input:not([type=checkbox]) { font-size: 16px; color: #CBD5E1; }
+  .blk textarea:hover, .blk input:not([type=checkbox]):hover { background: var(--color-surface); }
+  .blk .ib { width: 36px; color: var(--color-text-secondary); }
+  .blk .pic { display: block; width: 100%; border-radius: 10px; overflow: hidden; background: var(--color-surface); }
+  .blk .pic img { display: block; width: 100%; min-height: 80px; max-height: 80vh; object-fit: contain; }
+  .blk .doc { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px; border-radius: 10px; background: var(--color-surface); text-align: left; }
+  .blk .doc:hover { background: var(--color-card); }
+  .blocks.over { outline: 2px dashed var(--color-primary); outline-offset: 6px; border-radius: 10px; }
+
   .mat { display: flex; align-items: center; padding: 6px 4px; min-height: 60px; }
   .mat .b { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 4px 6px 4px 4px; text-align: left; }
   .mat .name { font-weight: 600; }
@@ -503,7 +536,7 @@
 <symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /> <path d="M12 18h.01" /></symbol>
 <symbol id="i-store" viewBox="0 0 24 24"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5" /> <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244" /> <path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" /></symbol>
 <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
-<symbol id="i-text-align-start" viewBox="0 0 24 24"><path d="M21 5H3" /> <path d="M15 12H3" /> <path d="M17 19H3" /></symbol>
+<symbol id="i-heading" viewBox="0 0 24 24"><path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/></symbol><symbol id="i-text-align-start" viewBox="0 0 24 24"><path d="M21 5H3" /> <path d="M15 12H3" /> <path d="M17 19H3" /></symbol>
 <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
 <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12" /> <path d="m17 8-5-5-5 5" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol>
@@ -550,6 +583,8 @@ function normalize(d) {
   const hidden = Object.keys(OPTIONAL).filter(k => Array.isArray(d.hidden) && d.hidden.includes(k));
   const shops = arr(d.shops).map(x => ({ ...x, id: String(x.id || uid()), name: String(x.name || '') }));
   const shopIds = new Set(shops.map(x => x.id));
+  // Projektbeschreibung: Abschnitte der Art text, head (Überschrift) oder file (Bild oder Datei aus p.files, text ist die Bildunterschrift)
+  const about = p => { const own = new Set(arr(p.files).map(f => String(f.id))); return arr(p.about).filter(b => b.type !== 'file' || own.has(String(b.file))).map(b => ({ ...b, id: String(b.id || uid()), type: ['head', 'file'].includes(b.type) ? b.type : 'text', text: String(b.text || '') })); };
   return {
     ...d, user: String(d.user || ''), hidden, shops,
     projects: arr(d.projects).map(p => ({
@@ -557,7 +592,7 @@ function normalize(d) {
       start: iso(p.start), dayHours: dayHoursOf(p.dayHours), days: daysOf(p.days),
       // Abweichende Arbeitsstunden einzelner Tage, zum Beispiel { '2027-01-09': 4 }
       dayPlan: Object.fromEntries(Object.entries(p.dayPlan && typeof p.dayPlan === 'object' ? p.dayPlan : {}).filter(([d, h]) => iso(d) && typeof h === 'number' && h >= 0 && h <= 24)),
-      due: iso(p.due), image: p.image ? String(p.image) : '', files: files(p.files),
+      due: iso(p.due), image: p.image ? String(p.image) : '', files: files(p.files), about: about(p),
       steps: arr(p.steps).map((s, _, all) => {
         const status = STATUS[s.status] ? s.status : s.done ? 'done' : 'open';
         const start = iso(s.start) || iso(s.end), end = iso(s.end) || start;
@@ -1000,7 +1035,41 @@ function viewProjects() {
     ? `<div class="stack cols">${state.projects.map(projectCard).join('')}</div>${costCard(calc(allTasks().map(x => x.s)))}`
     : empty('house', 'Noch keine Projekte.', newProjectBtn)) + fab('newProject', '', 'Neues Projekt');
 }
+const aboutUrl = p => url('projekt', p.id, 'beschreibung');
+const fileOf = (p, b) => p.files.find(f => f.id === b.file);
+const isImg = f => f.type.startsWith('image/');
+function aboutCard(p) {
+  const list = p.about.filter(b => b.type === 'file' ? fileOf(p, b) : b.text.trim());
+  if (!list.length) return `<div class="card rows"><a href="${aboutUrl(p)}">${icon('pencil')}<span>Beschreibung schreiben<small>Mit Überschriften, Bildern und Dateien</small></span></a></div>`;
+  const one = b => {
+    if (b.type === 'head') return `<h3>${esc(b.text)}</h3>`;
+    if (b.type === 'text') return `<p>${esc(b.text.trim())}</p>`;
+    const f = fileOf(p, b);
+    return `<div class="${b.half ? 'half' : ''}">${isImg(f) ? `<img data-blob="${esc(f.id)}" alt="${esc(b.text || f.name)}">` : `<span class="date">${icon('paperclip', 's')}<span>${esc(f.name)}</span></span>`}${b.text ? `<small>${esc(b.text)}</small>` : ''}</div>`;
+  };
+  return `<article class="card hit about"><div class="cutter">${list.map(one).join('')}</div><a class="main-link link" href="${aboutUrl(p)}">Lesen und bearbeiten${icon('chevron-right', 's')}</a></article>`;
+}
+// Seitenverhältnisse geladener Bilder, damit die Seite beim Neuzeichnen nicht springt
+const ratios = new Map();
+function viewAbout(p) {
+  const tool = (act, ic, l) => `<button class="btn" data-act="${act}" data-id="${esc(p.id)}">${icon(ic)}${l}</button>`;
+  const dots = b => `<button class="ib" data-act="blockMenu" data-id="${esc(b.id)}" aria-label="Menü des Abschnitts">${icon('ellipsis-vertical')}</button>`;
+  const area = (id, text, head, ph) => `<textarea class="${head ? 'h' : ''}" data-grow data-f="about" data-id="${esc(id)}" rows="1" aria-label="${head ? 'Überschrift' : 'Text'}" placeholder="${ph}">${esc(text)}</textarea>`;
+  const one = b => {
+    if (b.type !== 'file') return `<div class="blk" data-blk="${esc(b.id)}"><div class="row">${area(b.id, b.text, b.type === 'head', b.type === 'head' ? 'Überschrift' : 'Text')}${dots(b)}</div></div>`;
+    const f = fileOf(p, b); if (!f) return '';
+    return `<div class="blk ${b.half ? 'half' : ''}" data-blk="${esc(b.id)}">${isImg(f) ? `<button class="pic" data-act="openFile" data-id="${esc(f.id)}" aria-label="${esc(b.text || f.name)} öffnen"><img data-blob="${esc(f.id)}" alt="" ${ratios.has(f.id) ? `style="aspect-ratio:${ratios.get(f.id)}"` : ''}></button>`
+      : `<button class="doc" data-act="openFile" data-id="${esc(f.id)}">${icon('file-text')}<span>${esc(f.name)}</span></button>`}
+      <div class="row"><input data-f="about" data-id="${esc(b.id)}" value="${esc(b.text)}" aria-label="Beschriftung" placeholder="Beschriftung" autocomplete="off">${dots(b)}</div></div>`;
+  };
+  // Am Ende steht immer ein leeres Textfeld. Es wird erst beim Tippen zu einem Abschnitt.
+  const tail = p.about.at(-1)?.type === 'text' ? '' : `<div class="blk"><div class="row">${area('', '', false, p.about.length ? 'Weiterschreiben' : 'Beschreibe das Projekt: Was ist geplant, wie ist der Zustand, was ist zu beachten?')}</div></div>`;
+  return `<div class="about-head"><div class="top">${back(url('projekt', p.id, 'uebersicht'))}<div class="t"><span style="font-size:14px">${nameOf(p, 'Ohne Namen')}</span><h1>Projektbeschreibung</h1></div></div>
+      <div class="tools">${tool('addImages', 'image', 'Bild')}${tool('addDoc', 'paperclip', 'Datei')}${tool('addHead', 'heading', 'Überschrift')}${tool('addText', 'text-align-start', 'Text')}</div></div>
+    <div class="blocks" data-pid="${esc(p.id)}">${p.about.map(one).join('')}${tail}</div>`;
+}
 function viewProject(p, tab) {
+  if (tab === 'beschreibung') return viewAbout(p);
   const c = calc(p.steps), u = t => url('projekt', p.id, t);
   const head = `<div class="pin"><div class="top">${back('#/projekte')}<div class="t"><span style="font-size:14px">Projekt</span><h1>${nameOf(p, 'Ohne Namen')}</h1></div>${more('projectMenu', p.id, 'Projektmenü')}</div>
     ${tabs([['uebersicht', 'layout-dashboard', 'Übersicht', u('uebersicht')], ['aufgaben', 'list-checks', 'Aufgaben', u('aufgaben')], ['plan', 'calendar-days', 'Plan', u('plan')], ['material', 'package', 'Material', u('material')], ['dateien', 'file', 'Dateien', u('dateien')]], tab)}</div>`;
@@ -1012,7 +1081,8 @@ function viewProject(p, tab) {
       <div class="stats">${stat('Offene Kosten', eur.format(c.open))}${stat('Eingekauft', eur.format(c.bought))}${stat('Arbeitszeit', fmtH(c.hours))}${stat('Aufgaben erledigt', `${c.done} / ${c.n}`)}</div>
       ${planCard(p).replace(' planbox', '')}<div class="card rows"><button data-act="editProject" data-id="${esc(p.id)}">${icon('calendar-days')}<span>${due ? 'Fertig bis ' + dLong(due) : 'Fertigstellung festlegen'}${due && !p.due ? '<small>Ergibt sich aus der letzten Aufgabe</small>' : ''}</span></button>
         <button data-act="projectImage" data-id="${esc(p.id)}">${icon('image')}<span>${p.image ? 'Projektbild ändern' : 'Projektbild hinzufügen'}</span></button></div></div>
-      <div class="side"><div class="lbl">${icon('text-align-start')}<h2><label for="notes">Notizen</label></h2></div>
+      <div class="side"><div class="lbl">${icon('file-text')}<h2>Projektbeschreibung</h2></div>${aboutCard(p)}
+      <div class="lbl">${icon('text-align-start')}<h2><label for="notes">Notizen</label></h2></div>
       <textarea id="notes" data-grow data-f="notes" data-id="${esc(p.id)}" rows="4" placeholder="Notizen zum Projekt">${esc(p.notes)}</textarea></div></div>${addTask}`;
   }
   if (tab === 'plan') {
@@ -1315,6 +1385,7 @@ function render() {
   app.innerHTML = html;
   document.querySelectorAll('nav a').forEach(x => x.dataset.nav === nav ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   app.querySelectorAll('[data-grow]').forEach(grow);
+  app.querySelectorAll('.cutter').forEach(el => el.classList.toggle('cut', el.scrollHeight > el.clientHeight + 1));
   app.querySelectorAll('[data-blob]').forEach(async el => { try { const u = await blobUrl(el.dataset.blob); if (u) el.src = u; } catch (e) { console.error(e); } });
   const g = app.querySelector('.gantt');
   if (g) {
@@ -1365,14 +1436,44 @@ function setDates(s, a, b) { a = a || b || ''; b = b || a; if (b < a) [a, b] = [
 function pick(accept, multiple) {
   return new Promise(ok => { const i = document.getElementById('picker'); i.value = ''; i.accept = accept; i.multiple = !!multiple; i.onchange = () => ok([...i.files]); i.oncancel = () => ok([]); i.click(); });
 }
-async function addFiles(target) {
-  for (const f of await pick('', true)) {
+async function storeFiles(list) {
+  const out = [];
+  for (const f of list) {
     try {
       const b = await shrink(f, 1800), id = uid(); await putBlob(id, b);
-      target.files.push({ id, name: f.name, type: b.type || f.type });
+      out.push({ id, name: f.name || 'Bild', type: b.type || f.type });
     } catch (e) { console.error(e); toast(`„${f.name}“ konnte nicht gespeichert werden.`); }
   }
-  commit();
+  return out;
+}
+async function addFiles(target) { target.files.push(...await storeFiles(await pick('', true))); commit(); }
+
+// ---------- Projektbeschreibung ----------
+// caret: zuletzt benutzte Stelle in der Beschreibung. Dort fügen die Knöpfe Bilder, Dateien und Abschnitte ein.
+let caret = null;
+const findBlock = id => { for (const p of state.projects) { const i = p.about.findIndex(b => b.id === id); if (i >= 0) return { p, i, b: p.about[i] }; } return null; };
+function insertBlocks(p, add) {
+  let i = caret ? p.about.findIndex(b => b.id === caret.id) : -1; const at = p.about[i];
+  if (!at) i = p.about.length;
+  else if (at.type === 'file') i++;
+  else {
+    const a = at.text.slice(0, caret.pos).trimEnd(), z = at.text.slice(caret.pos).trimStart();
+    if (!a && !z) p.about.splice(i, 1);
+    else if (a && z && at.type === 'text') { at.text = a; p.about.splice(++i, 0, { id: uid(), type: 'text', text: z }); }
+    else if (a || at.type === 'head') i++;
+  }
+  p.about.splice(i, 0, ...add); commit();
+  const last = add.at(-1); caret = { id: last.id, pos: 0 };
+  const el = app.querySelector(`[data-blk="${last.id}"]`); el?.scrollIntoView({ block: 'nearest' });
+  if (last.type !== 'file') el?.querySelector('textarea').focus({ preventScroll: true });
+}
+const fileBlocks = files => files.map(f => ({ id: uid(), type: 'file', file: f.id, text: '', half: files.length > 1 && files.every(isImg) }));
+async function embed(pid, list) {
+  if (!list.length) return;
+  const files = await storeFiles(list), p = findProject(pid);
+  if (!files.length) return;
+  if (!p) return dropBlobs(files.map(f => f.id));
+  p.files.push(...files); insertBlocks(p, fileBlocks(files));
 }
 function findMat(id) { for (const x of allTasks()) { const m = x.s.materials.find(m => m.id === id); if (m) return { ...x, m }; } }
 const taskOptions = pid => allTasks().filter(x => !pid || x.p.id === pid).map(({ p, s }) => [s.id, (pid ? '' : nameOf(p, 'Ohne Namen') + ': ') + nameOf(s, 'Ohne Namen')]);
@@ -1706,7 +1807,7 @@ const A = {
   addMenu: () => menu('Hinzufügen', [['house', 'Neues Projekt', () => A.newProject()], ['list-checks', 'Neue Aufgabe', () => A.newTask('')], ...(allTasks().length ? [['package', 'Neues Material', () => A.newMat('')]] : [])]),
 
   newProject: () => form('Neues Projekt', [['name', 'Name', 'text', '', 'z. B. Bad sanieren'], [['start', 'Start (optional)', 'date', ''], ['due', 'Fertig bis (optional)', 'date', '']], ['dayHours', 'Maximale Arbeitszeit pro Tag in Stunden', 'dec', dec.format(PLAN.dayHours)]], 'Anlegen', d => {
-    const p = { id: uid(), name: d.name.trim(), notes: '', start: d.start, dayHours: dayHoursOf(d.dayHours), days: [...PLAN.days], dayPlan: {}, due: d.due, image: '', files: [], steps: [] };
+    const p = { id: uid(), name: d.name.trim(), notes: '', start: d.start, dayHours: dayHoursOf(d.dayHours), days: [...PLAN.days], dayPlan: {}, due: d.due, image: '', files: [], about: [], steps: [] };
     state.projects.push(p); save(); location.hash = url('projekt', p.id, 'aufgaben');
   }),
   editProject: id => { const p = findProject(id); form('Projekt bearbeiten', [['name', 'Name', 'text', p.name], ['due', 'Fertig bis (optional)', 'date', p.due]], 'Speichern', d => { p.name = d.name.trim(); p.due = d.due; commit(); }); },
@@ -1718,7 +1819,7 @@ const A = {
     Object.assign(p, { start: d.start, dayHours: h, days }); commit();
   }, null, 'Aufgaben ohne festes Datum werden ab dem Starttermin nacheinander eingeplant, Vorgänger zuerst. Die Reihenfolge änderst du im Menü der Aufgabe. Ohne Stunden zählt eine Aufgabe als voller Tag. Einzelne Tage änderst du unter „Plan“, „Arbeitszeiten“.'); },
   projectMenu: id => { const i = state.projects.findIndex(p => p.id === id); menu(nameOf(state.projects[i], 'Ohne Namen'), [
-    ['pencil', 'Name und Termin bearbeiten', () => A.editProject(id)], ['clock', 'Start und Arbeitszeit pro Tag', () => A.editPlan(id)], ['image', state.projects[i].image ? 'Projektbild ändern' : 'Projektbild hinzufügen', () => A.projectImage(id)],
+    ['pencil', 'Name und Termin bearbeiten', () => A.editProject(id)], ['clock', 'Start und Arbeitszeit pro Tag', () => A.editPlan(id)], ['file-text', 'Projektbeschreibung', () => { location.hash = aboutUrl(state.projects.find(p => p.id === id)); }], ['image', state.projects[i].image ? 'Projektbild ändern' : 'Projektbild hinzufügen', () => A.projectImage(id)],
     ...(i > 0 ? [['arrow-up', 'Nach oben', () => move(state.projects, i, -1)]] : []), ...(i < state.projects.length - 1 ? [['arrow-down', 'Nach unten', () => move(state.projects, i, 1)]] : []),
     ['trash-2', 'Projekt löschen', () => A.deleteProject(id), 'danger']]); },
   projectImage: async id => {
@@ -1844,6 +1945,27 @@ const A = {
   },
   shareShop: id => shareList(id),
 
+  addImages: async id => embed(id, await pick('image/*', true)),
+  addDoc: id => {
+    const p = findProject(id), rest = p.files.filter(f => !p.about.some(b => b.file === f.id)), fresh = async () => embed(id, await pick('', true));
+    if (!rest.length) return fresh();
+    menu('Datei einfügen', [['upload', 'Neue Datei wählen', fresh], ['file', 'Aus den Dateien des Projekts', () => form('Dateien des Projekts', rest.map(f => ['f-' + f.id, esc(f.name), 'tick']), 'Einfügen', d => {
+      const p = findProject(id), files = p?.files.filter(f => d['f-' + f.id]) || []; if (files.length) insertBlocks(p, fileBlocks(files));
+    })]]);
+  },
+  addHead: id => insertBlocks(findProject(id), [{ id: uid(), type: 'head', text: '' }]),
+  addText: id => insertBlocks(findProject(id), [{ id: uid(), type: 'text', text: '' }]),
+  blockMenu: id => {
+    const { p, i, b } = findBlock(id), f = b.type === 'file' && fileOf(p, b), what = f ? isImg(f) ? 'Bild' : 'Datei' : b.type === 'head' ? 'Überschrift' : 'Text';
+    // Beim Ausführen neu suchen, weil sich der Stand inzwischen geändert haben kann.
+    const act = fn => () => { const x = findBlock(id); if (x) fn(x); }, shift = n => act(x => { if (x.p.about[x.i + n]) move(x.p.about, x.i, n); });
+    menu(what, [['image', 'Bild darunter einfügen', () => { caret = { id, pos: b.text.length }; A.addImages(p.id); }],
+      ...(f && isImg(f) ? [['layout-dashboard', b.half ? 'In voller Breite zeigen' : 'In halber Breite zeigen', act(x => { x.b.half = !x.b.half; commit(); })]] : []),
+      ...(i > 0 ? [['arrow-up', 'Nach oben', shift(-1)]] : []), ...(i < p.about.length - 1 ? [['arrow-down', 'Nach unten', shift(1)]] : []),
+      ...(f ? [['file', 'Nur aus der Beschreibung entfernen', act(x => { x.p.about.splice(x.i, 1); commit(); toast('Entfernt. Unter „Dateien“ ist es weiter gespeichert.'); })], ['trash-2', what + ' löschen', () => deleteFile(f.id), 'danger']]
+        : [['trash-2', what + ' löschen', act(async x => { if (x.b.text.trim() && !await ask('Abschnitt löschen?', `„${esc(x.b.text.trim().slice(0, 80))}${x.b.text.trim().length > 80 ? ' …' : ''}“ wird gelöscht.`, 'Löschen')) return; act(y => { y.p.about.splice(y.i, 1); commit(); })(); }), 'danger']])]);
+  },
+
   addTaskFile: id => addFiles(findStep(id).s),
   addProjectFile: id => addFiles(findProject(id)),
   openFile: async id => {
@@ -1852,7 +1974,7 @@ const A = {
     const img = f.type.startsWith('image/');
     openDlg(`<h2 id="dlg-t">${esc(f.name)}</h2>${u ? img ? `<img src="${u}" alt="${esc(f.name)}">` : '' : '<p>Die Datei ist in diesem Browser nicht gespeichert.</p>'}
       <div class="acts"><button class="btn danger" data-d>Löschen</button>${u ? `<a class="btn primary" href="${u}" ${f.type === 'application/pdf' ? 'target="_blank"' : `download="${esc(f.name)}"`}>${f.type === 'application/pdf' ? 'Öffnen' : 'Herunterladen'}</a>` : ''}</div>`);
-    dlg.querySelector('[data-d]').onclick = () => { dlgClose = async () => { if (!await ask('Datei löschen?', `„${esc(f.name)}“ wird gelöscht.`, 'Löschen')) return; owner.files = owner.files.filter(x => x !== f); commit(); dropBlobs([id]); }; dlg.close(); };
+    dlg.querySelector('[data-d]').onclick = () => { dlgClose = () => deleteFile(id); dlg.close(); };
   },
 
   editUser: () => form('Dein Name', [['user', 'Name', 'text', state.user]], 'Speichern', d => { state.user = d.user.trim(); commit(); }),
@@ -1883,6 +2005,15 @@ const A = {
     } catch (e) { console.error(e); toast('Die Datei konnte nicht gelesen werden.'); }
   },
 };
+async function deleteFile(id) {
+  const find = () => [...state.projects, ...allTasks().map(x => x.s)].find(o => o.files.some(f => f.id === id)), o = find(); if (!o) return;
+  const used = o.about?.some(b => b.file === id);
+  if (!await ask('Datei löschen?', `„${esc(o.files.find(f => f.id === id).name)}“ wird gelöscht${used ? ', auch aus der Projektbeschreibung' : ''}.`, 'Löschen')) return;
+  const owner = find(); if (!owner) return;
+  owner.files = owner.files.filter(f => f.id !== id);
+  if (owner.about) owner.about = owner.about.filter(b => b.file !== id);
+  commit(); dropBlobs([id]);
+}
 function move(list, i, dir) { [list[i], list[i + dir]] = [list[i + dir], list[i]]; commit(); }
 
 // ---------- Aufgaben im Bauzeitenplan ziehen ----------
@@ -1949,6 +2080,14 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); i
 // Beim Tippen nur speichern und nicht neu zeichnen, damit der Cursor im Feld bleibt.
 app.addEventListener('input', e => {
   const el = e.target, k = el.dataset.f; if (!k) return;
+  if (k === 'about') {
+    let b = findBlock(el.dataset.id)?.b;
+    if (!b) {
+      const p = !el.dataset.id && findProject(el.closest('.blocks').dataset.pid); if (!p) return;
+      p.about.push(b = { id: uid(), type: 'text', text: '' }); el.dataset.id = el.closest('.blk').dataset.blk = b.id;
+    }
+    b.text = el.value; save(); if ('grow' in el.dataset) grow(el); return;
+  }
   const o = k === 'notes' ? findProject(el.dataset.id) : findStep(el.dataset.id).s;
   o[k] = k === 'tags' ? parseTags(el.value) : k === 'name' ? el.value.replace(/\n/g, ' ') : el.value;
   if (k === 'status') setStatus(o, el.value);
@@ -1962,6 +2101,36 @@ app.addEventListener('input', e => {
   }
 });
 app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.f === 'name') { e.preventDefault(); e.target.blur(); } });
+// Projektbeschreibung: Stelle merken, Tasten, Bilder einfügen und hineinziehen
+document.addEventListener('selectionchange', () => { const a = document.activeElement; if (a?.dataset.f === 'about') caret = { id: a.dataset.id, pos: a.selectionStart }; });
+app.addEventListener('keydown', e => {
+  const el = e.target; if (el.dataset.f !== 'about' || e.isComposing) return;
+  const x = findBlock(el.dataset.id); if (!x) return;
+  if (e.key === 'Enter' && x.b.type !== 'text') {
+    e.preventDefault(); const next = x.p.about[x.i + 1];
+    if (next?.type === 'text') app.querySelector(`[data-blk="${next.id}"] textarea`).focus();
+    else { caret = { id: x.b.id, pos: x.b.text.length }; A.addText(x.p.id); }
+  } else if (e.key === 'Backspace' && !el.value && x.b.type !== 'file') {
+    e.preventDefault(); x.p.about.splice(x.i, 1); commit();
+    const prev = x.p.about[x.i - 1], to = prev ? app.querySelector(`[data-blk="${prev.id}"] [data-f]`) : app.querySelector('.blocks [data-f]');
+    if (to) { to.focus(); to.setSelectionRange(to.value.length, to.value.length); }
+  }
+});
+document.addEventListener('paste', e => {
+  const box = app.querySelector('.blocks'), files = [...e.clipboardData?.files || []];
+  if (!box || dlg.open || !files.length || e.clipboardData.getData('text/plain')) return;
+  e.preventDefault(); embed(box.dataset.pid, files);
+});
+const dropBox = e => [...e.dataTransfer?.types || []].includes('Files') && !dlg.open && app.querySelector('.blocks');
+document.addEventListener('dragover', e => { const box = dropBox(e); if (box) { e.preventDefault(); box.classList.add('over'); } });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) app.querySelector('.blocks')?.classList.remove('over'); });
+document.addEventListener('drop', e => {
+  const box = dropBox(e); if (!box) return;
+  e.preventDefault(); box.classList.remove('over');
+  const x = findBlock(e.target.closest?.('.blk')?.dataset.blk); caret = x && { id: x.b.id, pos: x.b.text.length };
+  embed(box.dataset.pid, [...e.dataTransfer.files]);
+});
+app.addEventListener('load', e => { const i = e.target; if (i.dataset?.blob && i.closest('.pic') && i.naturalHeight) { const q = (i.naturalWidth / i.naturalHeight).toFixed(4); ratios.set(i.dataset.blob, q); i.style.aspectRatio = q; } }, true);
 // Tastenkürzel am PC: N für den Plus-Knopf, 1 bis 6 für das Menü
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || dlg.open || e.target.matches('input, select, textarea')) return;
