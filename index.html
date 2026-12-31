@@ -230,7 +230,14 @@
   .stats .card b { display: block; font-size: 19px; font-weight: 600; margin-top: 2px; }
 
   /* Terminplan */
-  .gantt { background: var(--color-surface); border-radius: var(--radius-card); overflow-x: auto; position: relative; }
+  .gantt { background: var(--color-surface); border-radius: 0 0 var(--radius-card) var(--radius-card); overflow-x: auto; position: relative; }
+  /* Die Zeitachse steht außerhalb des seitlich scrollenden Plans, nur so kann sie beim Scrollen der Seite oben stehen bleiben. --pin: Höhe der angepinnten Leiste darüber */
+  .g-top { position: sticky; top: var(--pin, 0px); z-index: 11; background: var(--color-background); }
+  .g-axis { background: var(--color-surface); border-radius: var(--radius-card) var(--radius-card) 0 0; overflow-x: auto; scrollbar-width: none; }
+  .g-axis::-webkit-scrollbar { display: none; }
+  .gantt a, .gantt button { scroll-margin-top: 100px; }
+  /* Quer gehaltenes Handy: Der Monat verschwindet hinter der Leiste, damit genug vom Plan sichtbar bleibt. */
+  @media (max-height: 499.98px) { .g-wrap:not(.hours) .g-top { top: calc(var(--pin, 0px) - 34px); } }
   .g-in { position: relative; width: max-content; min-width: 100%; }
   .g-row { display: flex; }
   .g-name { position: sticky; left: 0; z-index: 4; width: 112px; flex: none; background: var(--color-surface); border-right: 1px solid var(--line); padding: 6px 8px 6px 12px; font-size: 13.5px; display: flex; align-items: center; line-height: 1.25; }
@@ -249,7 +256,7 @@
   .g-bar { position: absolute; z-index: 1; top: 12px; height: 26px; border-radius: 5px; background: var(--color-primary); }
   .g-dry { position: absolute; z-index: 1; top: 12px; height: 26px; border-radius: 5px; background: var(--dry); pointer-events: none; }
   .g-bar.work { background: var(--color-info); } .g-bar.done { background: var(--color-success); }
-  .g-now { position: absolute; top: 90px; bottom: 0; width: 2px; background: var(--color-primary); z-index: 2; pointer-events: none; }
+  .g-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--color-primary); z-index: 2; pointer-events: none; }
   .hours .g-line:not(.g-proj, .g-group) .g-days { height: 64px; }
   @media (max-width: 899.98px) { .hours .g-row:not(.g-proj, .g-group) .g-name { width: 136px; } }
   .hours .g-line:not(.g-proj, .g-group) .g-name { padding-left: 34px; }
@@ -482,7 +489,7 @@
     :root { --color-background: #fff; --color-surface: #fff; --color-card: #e5e7eb; --color-text: #111; --color-text-secondary: #555; --line: #ccc; color-scheme: light; }
     * { print-color-adjust: exact; }
     body { padding: 0; } nav, .fab, .ib, .chips, #toast, .hero > svg { display: none !important; }
-    .card, .tile { border: 1px solid #ccc; break-inside: avoid; } .top { position: static; }
+    .card, .tile { border: 1px solid #ccc; break-inside: avoid; } .top, .g-top { position: static; }
   }
 </style>
 <!-- Schrift: Inter (SIL Open Font License 1.1), Icons: Lucide (ISC License) -->
@@ -1276,6 +1283,7 @@ function drawArrows(g) {
   if (d || tie) box.insertAdjacentHTML('beforeend', `<svg class="g-arrows" width="${o.width}" height="${o.height}" aria-hidden="true"><path class="halo" d="${d}${tips}"/><path d="${d}"/><path class="tip" d="${tips}"/><path class="tie" d="${tie}"/></svg>`);
 }
 const planRow = (cls, name, inner, width, attrs = '') => `<div class="g-row ${cls}" ${attrs}><div class="g-name">${name}</div><div class="g-days" style="width:${width}px">${inner}</div></div>`;
+const planAxis = rows => `<div class="g-top"><div class="g-axis" tabindex="-1"><div class="g-in">${rows}</div></div></div>`;
 // Zeilen eines Plans: voneinander abhängige Aufgaben stehen als Gruppe zusammen. Gruppen und einzelne Aufgaben folgen nach ihrem Beginn.
 function planRows(list, grouped, line, title) {
   const head = t => `<div class="g-row g-line g-group"><div class="g-name">${t}</div></div>`;
@@ -1312,8 +1320,9 @@ function hourPlan(list, grouped) {
       `<a class="g-bar ${s.status} ${h ? '' : 'none'}" data-sid="${esc(s.id)}" data-after="${esc(JSON.stringify(s.after))}" data-group="${esc(s.group)}" href="${url('aufgabe', s.id)}" style="left:${a * H}px;width:${Math.max(6, h * H)}px" title="${name}: ${text}" aria-label="${name}, ${text}${dry ? `, danach ${fmtH(dry)} Trocknungszeit` : ''}, ${STATUS[s.status]}"></a>${dry ? `<span class="g-dry" style="left:${left}px;width:${Math.max(2, (a + h + dry) * H - left)}px"></span>` : ''}`, W, `data-task="${esc(s.id)}" data-pid="${esc(p.id)}"`);
   };
   const ticks = Array.from({ length: n }, (_, i) => `<span class="h" style="width:${step * H}px">${dec.format(i * step)}</span>`).join('');
-  return `<div class="gantt hours" tabindex="0" role="region" aria-label="Bauzeitenplan in Arbeitsstunden" style="--d:${H >= 14 ? H : step * H}px" data-left="0"><div class="g-in">
-      ${planRow('g-head', 'Stunden', ticks, W)}${planRows(list, grouped, line, p => `${nameOf(p, 'Ohne Namen')} · ${fmtH(sum.get(p))}${p.steps.some(dryOf) ? ' mit Trocknungszeit' : ''}`)}</div></div>
+  return `<div class="g-wrap hours" style="--d:${H >= 14 ? H : step * H}px">${planAxis(planRow('g-head', 'Stunden', ticks, W))}
+    <div class="gantt" tabindex="0" role="region" aria-label="Bauzeitenplan in Arbeitsstunden" data-left="0"><div class="g-in">
+      ${planRows(list, grouped, line, p => `${nameOf(p, 'Ohne Namen')} · ${fmtH(sum.get(p))}${p.steps.some(dryOf) ? ' mit Trocknungszeit' : ''}`)}</div></div></div>
     ${planLegend(list, grouped ? '' : `<span class="muted">Gesamt ${fmtH(Math.max(...sum.values()))}${list.some(x => dryOf(x.s)) ? ' mit Trocknungszeit' : ''}</span>`)}
     <p class="hint">Ziehe eine Aufgabe am Griff nach oben oder unten, um sie früher oder später einzuplanen. Aufgaben ohne Griff haben ein festes Datum, laufen schon oder sind erledigt.</p>`;
 }
@@ -1339,11 +1348,12 @@ function gantt(list, grouped) {
     return row('g-line ' + cls, `<a href="${url('aufgabe', s.id)}"><span>${nameOf(s, 'Ohne Namen')}</span></a>`, a <= b ? `<a class="g-bar ${s.status}" data-sid="${esc(s.id)}" data-after="${esc(JSON.stringify(s.after))}" data-group="${esc(s.group)}" href="${url('aufgabe', s.id)}" style="left:${a * D + 1}px;width:${(b - a + 1) * D - 2}px" title="${nameOf(s, 'Ohne Namen')}: ${range(s)}" aria-label="${nameOf(s, 'Ohne Namen')}, ${range(s)}${dryOf(s) ? `, danach ${fmtH(dryOf(s))} Trocknungszeit` : ''}, ${STATUS[s.status]}"></a>${dry > 0 ? `<span class="g-dry" style="left:${(b + 1) * D - 1}px;width:${dry * D}px"></span>` : ''}` : '');
   };
   const body = planRows(dated, grouped, line, p => nameOf(p, 'Ohne Namen'));
-  return `<div class="gantt" tabindex="0" role="region" aria-label="Kalenderplan" style="--d:${D}px" data-left="${(diff(from, t) - 3) * D}"><div class="g-in">
+  return `<div class="g-wrap" style="--d:${D}px">${planAxis(`
       ${row('g-head', '', months.map(m => `<span class="m" style="width:${m.n * D}px">${m.n > 6 ? `<b>${fmt(m.k + '-01', { month: 'long', year: 'numeric' })}</b>` : ''}</span>`).join(''))}
       ${row('g-head', '', weeks.map(w => `<span class="w" style="width:${w.n * D}px">KW ${week(w.k)}</span>`).join(''))}
-      ${row('g-head', '', days.map((d, i) => `<span class="d ${i % 7 > 4 ? 'we' : ''} ${d === t ? 'now' : ''}">${+d.slice(8)}</span>`).join(''))}
-      ${body}<div class="g-now" data-x="${diff(from, t) * D + D / 2 - 1}"></div></div></div>
+      ${row('g-head', '', days.map((d, i) => `<span class="d ${i % 7 > 4 ? 'we' : ''} ${d === t ? 'now' : ''}">${+d.slice(8)}</span>`).join(''))}`)}
+    <div class="gantt" tabindex="0" role="region" aria-label="Kalenderplan" data-left="${(diff(from, t) - 3) * D}"><div class="g-in">
+      ${body}<div class="g-now" data-x="${diff(from, t) * D + D / 2 - 1}"></div></div></div></div>
     ${planLegend(dated, `<button class="ib" data-act="ganttToday" aria-label="Zu heute springen">${icon('locate-fixed')}</button>`)}${undated}`;
 }
 function viewMore() {
@@ -1389,13 +1399,28 @@ function render() {
   app.querySelectorAll('[data-blob]').forEach(async el => { try { const u = await blobUrl(el.dataset.blob); if (u) el.src = u; } catch (e) { console.error(e); } });
   const g = app.querySelector('.gantt');
   if (g) {
-    const now = g.querySelector('.g-now'); if (now) now.style.left = g.querySelector('.g-name').offsetWidth + +now.dataset.x + 'px';
-    drawArrows(g); g.scrollLeft = gx ?? g.dataset.left;
+    const now = g.querySelector('.g-now'); if (now) now.style.left = app.querySelector('.g-axis .g-name').offsetWidth + +now.dataset.x + 'px';
+    drawArrows(g); g.scrollLeft = gx ?? g.dataset.left; follow(g); pinAxis();
   }
   const ch = app.querySelector('.chips'); if (ch) ch.scrollLeft = cx;
   if (fresh) { scrollTo(0, 0); lastHash = hash; }
   else if (key) [...app.querySelectorAll('[data-act],[data-f]')].find(e => e.dataset.act === key[0] && e.dataset.f === key[1] && e.dataset.id === key[2])?.focus({ preventScroll: true });
 }
+// Zeitachse und Plan scrollen seitlich gemeinsam. at: zuletzt übernommene Stelle, damit das Scroll-Ereignis der Übernahme nicht zurückwirkt und den Schwung bremst.
+let at = null;
+function follow(from) {
+  if (at?.el === from && Math.abs(from.scrollLeft - at.x) < 1) return;
+  const to = app.querySelector(from.matches('.gantt') ? '.g-axis' : '.gantt');
+  to.scrollLeft = from.scrollLeft; at = { el: to, x: to.scrollLeft };
+}
+app.addEventListener('scroll', e => { if (e.target.matches('.gantt, .g-axis')) follow(e.target); }, true);
+// Die Zeitachse bleibt direkt unter der Leiste stehen, die auf diesem Gerät oben angepinnt ist.
+function pinAxis() {
+  const wrap = app.querySelector('.g-wrap'), bar = [...app.querySelectorAll('.pin, .top')].find(x => getComputedStyle(x).position === 'sticky');
+  if (!wrap || !bar) return;
+  wrap.style.setProperty('--pin', Math.floor(bar.getBoundingClientRect().height) + 'px');
+}
+addEventListener('resize', pinAxis); document.fonts?.ready.then(pinAxis);
 function grow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
 const commit = () => { save(); render(); };
 let toastTimer;
@@ -2039,7 +2064,7 @@ app.addEventListener('pointerdown', e => {
   // Am oberen und unteren Rand läuft die Seite mit.
   const roll = () => {
     if (!row.isConnected) return stop();
-    const d = y < Math.max(110, (app.querySelector('.pin')?.offsetHeight || 0) + 40) ? -9 : y > innerHeight - 110 ? 9 : 0;
+    const d = y < Math.max(110, app.querySelector('.g-axis').getBoundingClientRect().bottom + 40) ? -9 : y > innerHeight - 110 ? 9 : 0;
     if (d) { scrollBy(0, d); update(); }
     frame = requestAnimationFrame(roll);
   };
